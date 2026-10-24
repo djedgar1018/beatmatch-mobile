@@ -161,9 +161,31 @@ export function useDJs(params?: { search?: string; genre?: string; page?: number
 export function useDJ(userId: string) {
   return useQuery<DJ>({
     queryKey: ['dj', userId],
-    queryFn: () => apiFetch<DJ>(`/api/profiles/dj/${userId}`, { authRequired: false, includeAuthToken: false }),
+    queryFn: async () =>
+      normalizeDJ(await apiFetch<any>(`/api/profiles/dj/${userId}`, { authRequired: false, includeAuthToken: false })),
     enabled: !!userId,
   });
+}
+
+// 2026-10-23: the server returns { user, profile, mediaPosts } for this route, not a flat DJ, so the
+// Book button got no userId ("No DJ selected", "$0/hr"). Accept both shapes.
+function normalizeDJ(raw: any): DJ {
+  if (!raw || raw.userId || !raw.profile) return raw as DJ;
+  const p = raw.profile ?? {};
+  const u = raw.user ?? {};
+  return {
+    id: p.id,
+    userId: p.userId ?? u.id,
+    stageName: p.stageName,
+    bio: p.bio,
+    location: p.location,
+    hourlyRate: p.hourlyRate,
+    rating: p.rating,
+    genres: p.genres,
+    yearsExperience: p.yearsExperience,
+    profileImageUrl: p.profileImageUrl ?? u.profileImageUrl,
+    user: u,
+  } as DJ;
 }
 
 // ---------------------------------------------------------------------------
@@ -240,6 +262,7 @@ export interface CreateBookingPayload {
   duration: number;
   description?: string;
   proposedRate?: number;
+  startTime?: string;
 }
 
 export function useBookings(enabled = true) {
@@ -262,7 +285,13 @@ export function useCreateBooking() {
     mutationFn: (payload: CreateBookingPayload) =>
       apiFetch<Booking>('/api/bookings', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        // Server reads djId / eventDescription / startTime (NOT NULL); send both naming styles.
+        body: JSON.stringify({
+          ...payload,
+          djId: payload.djUserId,
+          eventDescription: payload.description,
+          startTime: payload.startTime || 'TBD',
+        }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
