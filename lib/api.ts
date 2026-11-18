@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { normalizeBookingsResponse, type BookingsResponse } from './bookings-contract';
 
-const BASE_URL = 'https://beat-match-production.up.railway.app';
+export const BASE_URL = 'https://beat-match-production.up.railway.app';
 
 // ---------------------------------------------------------------------------
 // Core fetch wrapper
@@ -350,10 +350,30 @@ export interface Message {
   createdAt: string;
 }
 
+// Server returns { conversations: [{ partner: {id, firstName, profileImageUrl, djProfile?, venueProfile?}, lastMessage: Message }] }.
+// Accept that or an already-flat array, and carry the partner's profile photo through.
+function normalizeConversations(raw: any): Conversation[] {
+  const list: any[] = Array.isArray(raw) ? raw : raw?.conversations ?? [];
+  return list.map((c) => {
+    if (!c.partner) return c as Conversation;
+    const p = c.partner;
+    const name = p.djProfile?.stageName ?? p.venueProfile?.venueName ?? [p.firstName, p.lastName].filter(Boolean).join(' ') ?? 'User';
+    const last = c.lastMessage;
+    return {
+      id: p.id,
+      participantId: p.id,
+      participantName: name || 'User',
+      participantImageUrl: p.profileImageUrl ?? undefined,
+      lastMessage: typeof last === 'string' ? last : last?.content,
+      lastMessageAt: typeof last === 'object' ? last?.createdAt : undefined,
+    } as Conversation;
+  });
+}
+
 export function useConversations(enabled = true) {
   return useQuery<Conversation[]>({
     queryKey: ['conversations'],
-    queryFn: () => apiFetch<Conversation[]>('/api/messages/conversations'),
+    queryFn: async () => normalizeConversations(await apiFetch<any>('/api/messages/conversations')),
     enabled,
     refetchInterval: 45000,
   });

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { useConversations, type Conversation } from '../../lib/api';
+import { Avatar } from '../../components/Avatar';
 import { getStoredAuthUser } from '../../lib/auth';
 
 function ConversationItem({ conv }: { conv: Conversation }) {
@@ -12,8 +13,8 @@ function ConversationItem({ conv }: { conv: Conversation }) {
 
   return (
     <TouchableOpacity style={s.item} activeOpacity={0.75} onPress={() => router.push({ pathname: '/messages/[id]', params: { id: conv.id } })}>
-      <View style={s.avatar}>
-        <Text style={s.avatarText}>{initials}</Text>
+      <View>
+        <Avatar name={conv.participantName} uri={conv.participantImageUrl} size={52} />
         {(conv.unreadCount ?? 0) > 0 && (
           <View style={s.badge}><Text style={s.badgeText}>{conv.unreadCount}</Text></View>
         )}

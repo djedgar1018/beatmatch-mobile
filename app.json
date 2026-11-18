@@ -13,8 +13,8 @@
       "buildNumber": "42",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Mix-Match may access your microphone for voice messages",
-        "NSCameraUsageDescription": "Mix-Match uses your camera to update your profile photo",
-        "NSPhotoLibraryUsageDescription": "Mix-Match accesses your photos for your DJ portfolio",
+        "NSCameraUsageDescription": "Mix-Match uses your camera so you can take a profile picture.",
+        "NSPhotoLibraryUsageDescription": "Mix-Match uses your photos so you can choose a profile picture.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
@@ -48,7 +48,15 @@
           "color": "#7c3aed"
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mix-Match uses your photos so you can choose a profile picture.",
+          "cameraPermission": "Mix-Match uses your camera so you can take a profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

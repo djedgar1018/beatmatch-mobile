@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Colors } from '../../constants/colors';
 import { useProfile } from '../../lib/api';
 import { signOutRevenueCatIdentity } from '../../lib/iap';
+import { Avatar } from '../../components/Avatar';
+import { chooseAvatar, removeAvatar, showAvatarMenu, type AvatarSource } from '../../lib/avatar';
 
 function InfoRow({ label, value }: { label: string; value?: string | number }) {
   if (!value) return null;
@@ -30,6 +32,32 @@ export default function ProfileScreen() {
       setAuthChecked(true);
     });
   }, []);
+
+  const [uploading, setUploading] = useState(false);
+
+  async function applyAvatar(run: () => Promise<string | null | void>) {
+    setUploading(true);
+    try {
+      await run();
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['djs'] });
+      queryClient.invalidateQueries({ queryKey: ['dj'] });
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    } catch (e: any) {
+      Alert.alert('Photo not saved', e?.message ?? 'Try again.');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function editPhoto(hasPhoto: boolean) {
+    const pick = (src: AvatarSource) => () => applyAvatar(() => chooseAvatar(src));
+    showAvatarMenu(hasPhoto, {
+      choose: pick('library'),
+      take: pick('camera'),
+      remove: () => applyAvatar(removeAvatar),
+    });
+  }
 
   async function handleLogout() {
     Alert.alert('Log Out', 'Are you sure you want to log out?', [
@@ -96,9 +124,17 @@ export default function ProfileScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero */}
         <View style={s.hero}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{initials}</Text>
-          </View>
+          <TouchableOpacity activeOpacity={0.8} onPress={() => editPhoto(!!profile.profileImageUrl)} disabled={uploading} style={s.avatarBtn} accessibilityLabel="Change profile photo">
+            <Avatar name={displayName} uri={profile.profileImageUrl} size={96} />
+            {uploading ? (
+              <View style={s.avatarBusy}><ActivityIndicator color="#fff" /></View>
+            ) : (
+              <View style={s.cameraBadge}><Text style={s.cameraBadgeText}>📷</Text></View>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => editPhoto(!!profile.profileImageUrl)} disabled={uploading}>
+            <Text style={s.changePhoto}>{profile.profileImageUrl ? 'Change photo' : 'Add profile photo'}</Text>
+          </TouchableOpacity>
           <Text style={s.name}>{displayName}</Text>
           {profile.user?.email && <Text style={s.email}>{profile.user.email}</Text>}
           <View style={s.typeBadge}>
@@ -153,7 +189,11 @@ const s = StyleSheet.create({
   retryBtn: { backgroundColor: Colors.primary, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 },
   retryText: { color: '#fff', fontWeight: '700' },
   hero: { alignItems: 'center', paddingTop: 32, paddingBottom: 24, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  avatarBtn: { marginBottom: 8 },
+  avatarBusy: { position: 'absolute', top: 0, left: 0, width: 96, height: 96, borderRadius: 48, backgroundColor: '#000000AA', alignItems: 'center', justifyContent: 'center' },
+  cameraBadge: { position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.surfaceHigh, borderWidth: 2, borderColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  cameraBadgeText: { fontSize: 14 },
+  changePhoto: { color: Colors.primaryLight, fontWeight: '700', fontSize: 14, marginBottom: 14 },
   avatarText: { color: '#fff', fontWeight: '800', fontSize: 34 },
   name: { fontSize: 22, fontWeight: '800', color: Colors.text, marginBottom: 4 },
   email: { fontSize: 14, color: Colors.textMuted, marginBottom: 10 },

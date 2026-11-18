@@ -44,7 +44,7 @@ export function DJCard({ dj }: { dj: DJ & { djProfile?: any } }) {
       style={({ pressed }) => [s.card, pressed && s.cardPressed]}
     >
       <View style={s.topRow}>
-        <Avatar name={stageName} imageUrl={profile.profileImageUrl} />
+        <Avatar name={stageName} imageUrl={profile.profileImageUrl ?? dj.profileImageUrl} />
         <View style={s.info}>
           <View style={s.nameRow}>
             <Text style={s.name} numberOfLines={1}>{stageName}</Text>
