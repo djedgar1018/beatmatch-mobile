@@ -29,6 +29,7 @@ function StatusBadge({ status }: { status: string }) {
 function formatDate(dateStr: string) {
   try {
     return new Date(dateStr).toLocaleDateString('en-US', {
+      timeZone: 'UTC',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -74,7 +75,7 @@ export function BookingCard({ booking, onPress }: BookingCardProps) {
           <Text style={styles.footerItem}>⏱ {booking.duration}h</Text>
         ) : null}
         {booking.proposedRate ? (
-          <Text style={styles.footerItem}>💰 ${booking.proposedRate}</Text>
+          <Text style={styles.footerItem}>💰 ${booking.proposedRate}/hr</Text>
         ) : null}
       </View>
     </TouchableOpacity>

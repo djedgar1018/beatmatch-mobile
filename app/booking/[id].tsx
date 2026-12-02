@@ -58,7 +58,7 @@ export default function BookingDetailScreen() {
   }
 
   const date = booking.eventDate
-    ? new Date(booking.eventDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    ? new Date(booking.eventDate).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     : 'TBD';
   const statusColor = STATUS_COLORS[statusKey] ?? Colors.textMuted;
   const rate = booking.finalRate || booking.proposedRate;

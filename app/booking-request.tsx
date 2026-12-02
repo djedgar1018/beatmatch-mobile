@@ -88,7 +88,13 @@ export default function BookingRequestScreen() {
 
   const { mutateAsync: createBooking, isPending } = useCreateBooking();
 
-  const proposedRate = rate ? Number(rate) : undefined;
+  // A DJ with no listed rate came through as 0; send nothing so the server uses the DJ's rate.
+  const proposedRate = rate && Number(rate) > 0 ? Number(rate) : undefined;
+  // Mirrors server computeBookingAmounts: 10% service fee, 50% deposit.
+  const djFee = proposedRate !== undefined ? proposedRate * duration : 0;
+  const serviceFee = Math.round(djFee * 10) / 100;
+  const quoteTotal = djFee + serviceFee;
+  const depositDue = Math.round(quoteTotal * 50) / 100;
 
   async function handleSubmit() {
     if (!eventName.trim()) {
@@ -113,7 +119,8 @@ export default function BookingRequestScreen() {
       await createBooking({
         djUserId,
         eventName: eventName.trim(),
-        eventDate: new Date(date).toISOString(),
+        // Noon UTC = the same calendar day in every US timezone (UTC midnight showed the day before).
+        eventDate: `${date}T12:00:00.000Z`,
         duration,
         description: description.trim() || undefined,
         proposedRate,
@@ -246,17 +253,25 @@ export default function BookingRequestScreen() {
               <Text style={styles.rateSummaryLabel}>Duration</Text>
               <Text style={styles.rateSummaryValue}>{duration}h</Text>
             </View>
+            <View style={styles.rateSummaryRow}>
+              <Text style={styles.rateSummaryLabel}>Service fee (10%)</Text>
+              <Text style={styles.rateSummaryValue}>${serviceFee.toFixed(2)}</Text>
+            </View>
             <View style={[styles.rateSummaryRow, styles.rateSummaryTotal]}>
               <Text style={styles.rateSummaryTotalLabel}>Estimated Total</Text>
               <Text style={styles.rateSummaryTotalValue}>
-                ${proposedRate * duration}
+                ${quoteTotal.toFixed(2)}
               </Text>
+            </View>
+            <View style={styles.rateSummaryRow}>
+              <Text style={styles.rateSummaryLabel}>Deposit due after DJ accepts</Text>
+              <Text style={styles.rateSummaryValue}>${depositDue.toFixed(2)}</Text>
             </View>
           </View>
         )}
 
         <Text style={styles.disclaimer}>
-          Payment is handled directly with the DJ outside the app. Booking requests are free. You can fill out and review this form as a guest; sign in is only required when you send the request.
+          Sending a request is free. Once the DJ accepts, you pay a 50% deposit by secure card checkout and the balance after the event. You can fill out and review this form as a guest; sign in is only required when you send the request.
         </Text>
       </ScrollView>
 

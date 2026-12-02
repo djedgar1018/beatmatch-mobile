@@ -51,7 +51,10 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(body || `HTTP ${res.status}`);
+    // Show the server's human message ("The event date is in the past...") instead of raw JSON.
+    let message = body;
+    try { const j = JSON.parse(body); if (j && typeof j.message === 'string') message = j.message; } catch (_) {}
+    throw new Error(message || `HTTP ${res.status}`);
   }
 
   const text = await res.text();
