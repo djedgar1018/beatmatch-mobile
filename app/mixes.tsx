@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Colors } from '../constants/colors';
+import { Ionicons } from '@expo/vector-icons';
 
 const C = Colors;
 
@@ -56,7 +57,7 @@ export default function MixesScreen() {
       <Text style={styles.title}>Mix Store</Text>
       {mixes.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>🎵</Text>
+          <View style={{ marginBottom: 12 }}><Ionicons name="musical-notes" size={48} color={Colors.textMuted} /></View>
           <Text style={styles.emptyTitle}>No Mixes Yet</Text>
           <Text style={styles.emptyText}>This DJ hasn't listed any mixes for sale.</Text>
         </View>

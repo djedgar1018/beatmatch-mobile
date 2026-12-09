@@ -6,6 +6,7 @@ import { Linking } from 'react-native';
 import { Colors } from '../constants/colors';
 import { useIAP, type SubscriptionPlan } from '../lib/iap';
 import { getStoredAuthUser, promptSignInForAction } from '../lib/auth';
+import { Ionicons } from '@expo/vector-icons';
 
 function PlanCard({
   plan,
@@ -31,7 +32,7 @@ function PlanCard({
       )}
       {isActive && (
         <View style={s.activeBadge}>
-          <Text style={s.activeText}>✓ CURRENT PLAN</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="checkmark" size={12} color={Colors.success} /><Text style={s.activeText}>CURRENT PLAN</Text></View>
         </View>
       )}
       <Text style={s.planName}>{plan.name}</Text>
@@ -40,7 +41,7 @@ function PlanCard({
       <View style={s.features}>
         {plan.features.map(f => (
           <View key={f} style={s.featureRow}>
-            <Text style={s.featureCheck}>✓</Text>
+            <View style={{ width: 16 }}><Ionicons name="checkmark" size={14} color={Colors.success} /></View>
             <Text style={s.featureText}>{f}</Text>
           </View>
         ))}
@@ -170,7 +171,7 @@ export default function SubscriptionScreen() {
         <TouchableOpacity
           onPress={() => Linking.openURL('https://beat-match-production.up.railway.app/privacy')}
           style={{alignItems:'center', paddingVertical:10, borderTopWidth:1, borderTopColor:'rgba(255,255,255,0.1)', marginTop:8}}>
-          <Text style={{color:'#7C3AED', fontSize:14, fontWeight:'600', textDecorationLine:'underline'}}>📄 Privacy Policy</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="document-text-outline" size={14} color={Colors.primary} /><Text style={{color:'#7C3AED', fontSize:14, fontWeight:'600', textDecorationLine:'underline'}}>Privacy Policy</Text></View>
         </TouchableOpacity>
         <Text style={s.legal}>
           Subscriptions auto-renew monthly unless cancelled at least 24 hours before the end of the current period.

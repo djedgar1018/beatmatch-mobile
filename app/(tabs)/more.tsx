@@ -7,14 +7,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Linking } from 'react-native';
 import { Colors } from '../../constants/colors';
 import { signOutRevenueCatIdentity } from '../../lib/iap';
+import { Ionicons } from '@expo/vector-icons';
 
 const BASE_URL = 'https://beat-match-production.up.railway.app';
 
-function MenuItem({ icon, label, onPress, danger }: { icon: string; label: string; onPress: () => void; danger?: boolean }) {
+function MenuItem({ icon, label, onPress, danger }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; danger?: boolean }) {
   return (
     <TouchableOpacity style={s.menuItem} onPress={onPress} activeOpacity={0.7}>
       <View style={[s.menuIconWrap, danger && s.menuIconDanger]}>
-        <Text style={s.menuIcon}>{icon}</Text>
+        <Ionicons name={icon} size={18} color={danger ? Colors.error : Colors.primaryLight} />
       </View>
       <Text style={[s.menuLabel, danger && s.menuLabelDanger]}>{label}</Text>
       <Text style={[s.chevron, danger && { color: Colors.error }]}>›</Text>
@@ -94,7 +95,7 @@ export default function MoreScreen() {
         {/* Brand Header */}
         <View style={s.brandHeader}>
           <View style={s.brandIcon}>
-            <Text style={{ fontSize: 28 }}>🎧</Text>
+            <Ionicons name="headset" size={28} color={Colors.primaryLight} />
           </View>
           <View>
             <Text style={s.brandName}>Mix Match</Text>
@@ -103,37 +104,37 @@ export default function MoreScreen() {
         </View>
 
         <Section title="Account">
-          <MenuItem icon="⭐" label="Subscription Plans" onPress={() => router.push('/subscription' as any)} />
+          <MenuItem icon="star-outline" label="Subscription Plans" onPress={() => router.push('/subscription' as any)} />
           {user ? (
             <>
-              <MenuItem icon="📋" label="My Contracts" onPress={() => router.push('/contracts' as any)} />
-              <MenuItem icon="🎵" label="Mix Library" onPress={() => router.push('/library' as any)} />
+              <MenuItem icon="clipboard-outline" label="My Contracts" onPress={() => router.push('/contracts' as any)} />
+              <MenuItem icon="musical-notes-outline" label="Mix Library" onPress={() => router.push('/library' as any)} />
             </>
           ) : (
-            <MenuItem icon="👤" label="Sign In or Create Free Account" onPress={() => router.push('/auth' as any)} />
+            <MenuItem icon="person-outline" label="Sign In or Create Free Account" onPress={() => router.push('/auth' as any)} />
           )}
         </Section>
 
         <Section title="Explore">
-          <MenuItem icon="🌐" label="Open Web App" onPress={() => Linking.openURL(BASE_URL)} />
+          <MenuItem icon="globe-outline" label="Open Web App" onPress={() => Linking.openURL(BASE_URL)} />
         </Section>
 
         {user && (
           <Section title="Preferences">
-            <MenuItem icon="🔔" label="Notification Settings" onPress={() => {}} />
+            <MenuItem icon="notifications-outline" label="Notification Settings" onPress={() => {}} />
           </Section>
         )}
 
         <Section title="Legal">
-          <MenuItem icon="🔒" label="Privacy Policy" onPress={() => Linking.openURL('https://beat-match-production.up.railway.app/privacy')} />
-          <MenuItem icon="📄" label="Terms of Service" onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} />
-          <MenuItem icon="💬" label="Support" onPress={() => Linking.openURL('mailto:support@beatmatch.app')} />
+          <MenuItem icon="lock-closed-outline" label="Privacy Policy" onPress={() => Linking.openURL('https://beat-match-production.up.railway.app/privacy')} />
+          <MenuItem icon="document-text-outline" label="Terms of Service" onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} />
+          <MenuItem icon="chatbubble-outline" label="Support" onPress={() => Linking.openURL('mailto:support@beatmatch.app')} />
         </Section>
 
         {user && (
           <Section title="">
-            <MenuItem icon="🗑️" label="Delete Account" onPress={handleDeleteAccount} danger />
-            <MenuItem icon="🚪" label="Log Out" onPress={handleLogout} danger />
+            <MenuItem icon="trash-outline" label="Delete Account" onPress={handleDeleteAccount} danger />
+            <MenuItem icon="log-out-outline" label="Log Out" onPress={handleLogout} danger />
           </Section>
         )}
 

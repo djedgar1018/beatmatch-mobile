@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../constants/colors';
 import { useCreateBooking } from '../lib/api';
 import { isSignedIn, promptSignInForAction } from '../lib/auth';
+import { Ionicons } from '@expo/vector-icons';
 
 const DURATIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -67,10 +68,8 @@ function SimpleDatePicker({
 function Confetti() {
   return (
     <View style={styles.confettiContainer}>
-      {['🎉', '🎊', '✨', '🎶', '🎧'].map((e, i) => (
-        <Text key={i} style={[styles.confettiEmoji, { top: 40 + i * 60, left: 20 + i * 60 }]}>
-          {e}
-        </Text>
+      {(['sparkles', 'star', 'musical-notes', 'musical-note', 'headset'] as const).map((e, i) => (
+        <Ionicons key={i} name={e} size={28} color={Colors.primaryLight} style={[styles.confettiEmoji, { top: 40 + i * 60, left: 20 + i * 60 }]} />
       ))}
     </View>
   );
@@ -140,7 +139,7 @@ export default function BookingRequestScreen() {
     return (
       <View style={styles.successContainer}>
         <Confetti />
-        <Text style={styles.successEmoji}>🎉</Text>
+        <Ionicons name="checkmark-circle" size={64} color={Colors.success} />
         <Text style={styles.successTitle}>Booking Sent!</Text>
         <Text style={styles.successSub}>
           Your booking request has been sent to {djName ?? 'the DJ'}. You will be notified when they respond.
@@ -166,7 +165,7 @@ export default function BookingRequestScreen() {
       <SafeAreaView edges={['top']}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <Ionicons name="close" size={20} color={Colors.textSecondary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Book DJ</Text>
           <View style={{ width: 40 }} />

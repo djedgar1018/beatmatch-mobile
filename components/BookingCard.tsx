@@ -1,6 +1,7 @@
 import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import type { Booking } from '../lib/api';
+import { Ionicons } from '@expo/vector-icons';
 
 const STATUS_CONFIG: Record<
   string,
@@ -56,7 +57,7 @@ export function BookingCard({ booking, onPress }: BookingCardProps) {
     >
       <View style={styles.header}>
         <View style={styles.iconCircle}>
-          <Text style={{ fontSize: 20 }}>🎵</Text>
+          <Ionicons name="musical-notes" size={20} color={Colors.primaryLight} />
         </View>
         <View style={styles.headerText}>
           <Text style={styles.eventName} numberOfLines={1}>
@@ -70,12 +71,12 @@ export function BookingCard({ booking, onPress }: BookingCardProps) {
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerItem}>📅 {formatDate(booking.eventDate)}</Text>
+        <View style={fi}><Ionicons name="calendar-outline" size={13} color={Colors.textSecondary} /><Text style={styles.footerItem}>{formatDate(booking.eventDate)}</Text></View>
         {booking.duration ? (
-          <Text style={styles.footerItem}>⏱ {booking.duration}h</Text>
+          <View style={fi}><Ionicons name="time-outline" size={13} color={Colors.textSecondary} /><Text style={styles.footerItem}>{booking.duration}h</Text></View>
         ) : null}
         {booking.proposedRate ? (
-          <Text style={styles.footerItem}>💰 ${booking.proposedRate}/hr</Text>
+          <View style={fi}><Ionicons name="cash-outline" size={13} color={Colors.textSecondary} /><Text style={styles.footerItem}>${booking.proposedRate}/hr</Text></View>
         ) : null}
       </View>
     </TouchableOpacity>
@@ -137,3 +138,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
 });
+
+const fi = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 };

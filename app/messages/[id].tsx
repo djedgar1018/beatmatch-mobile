@@ -15,6 +15,7 @@ import { router, useLocalSearchParams, Stack } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../../constants/colors';
 import { useMessages, useSendMessage, type Message } from '../../lib/api';
+import { Ionicons } from '@expo/vector-icons';
 
 function formatTime(dateStr: string) {
   try {
@@ -94,7 +95,7 @@ export default function MessageThreadScreen() {
             </View>
           ) : !myId ? (
             <View style={styles.centerPadded}>
-              <Text style={{ fontSize: 32 }}>💬</Text>
+              <Ionicons name="chatbubbles-outline" size={32} color={Colors.textMuted} />
               <Text style={styles.emptyText}>Messages</Text>
               <Text style={styles.emptySubText}>Sign in to view or send private messages.</Text>
               <TouchableOpacity style={styles.signInBtn} onPress={() => router.push('/auth' as any)}>
@@ -107,7 +108,7 @@ export default function MessageThreadScreen() {
             </View>
           ) : messages.length === 0 ? (
             <View style={styles.center}>
-              <Text style={{ fontSize: 32 }}>💬</Text>
+              <Ionicons name="chatbubbles-outline" size={32} color={Colors.textMuted} />
               <Text style={styles.emptyText}>No messages yet</Text>
               <Text style={styles.emptySubText}>Say hello!</Text>
             </View>
@@ -145,7 +146,7 @@ export default function MessageThreadScreen() {
               {isPending ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text style={styles.sendIcon}>➤</Text>
+                <Ionicons name="send" size={16} color="#fff" style={{ marginLeft: 2 }} />
               )}
             </TouchableOpacity>
           </View>

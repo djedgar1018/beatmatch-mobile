@@ -18,6 +18,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { Colors } from '../../constants/colors';
 import { useDJ, useUserMedia, type MediaPost } from '../../lib/api';
 import { isSignedIn } from '../../lib/auth';
+import { Ionicons } from '@expo/vector-icons';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const GRID_GAP = 8;
@@ -32,7 +33,7 @@ function MediaTile({ post, onPress }: { post: MediaPost; onPress: () => void }) 
         <Image source={{ uri: thumb }} style={styles.mediaTileImage} />
       ) : (
         <View style={[styles.mediaTileImage, styles.mediaTilePlaceholder]}>
-          <Text style={{ fontSize: 24 }}>🎬</Text>
+          <Ionicons name="videocam-outline" size={24} color={Colors.textMuted} />
         </View>
       )}
       {post.mediaType === 'video' && (
@@ -58,7 +59,7 @@ function MediaViewerModal({ post, onClose }: { post: MediaPost | null; onClose: 
         <Pressable style={styles.viewerBackdrop} onPress={onClose} />
         <SafeAreaView style={styles.viewerContent} edges={['top', 'bottom']}>
           <TouchableOpacity style={styles.viewerClose} onPress={onClose}>
-            <Text style={{ color: '#fff', fontSize: 22 }}>✕</Text>
+            <Ionicons name="close" size={24} color={"#fff"} />
           </TouchableOpacity>
           {post.mediaType === 'video' ? (
             <VideoView
@@ -87,9 +88,7 @@ function StarRating({ rating }: { rating?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 4 }}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Text key={i} style={{ fontSize: 18, color: i <= stars ? Colors.gold : Colors.textMuted }}>
-          ★
-        </Text>
+        <Ionicons key={i} name="star" size={18} color={i <= stars ? Colors.gold : Colors.textMuted} />
       ))}
       {rating !== undefined && (
         <Text style={{ color: Colors.textSecondary, fontSize: 14, alignSelf: 'center', marginLeft: 4 }}>
@@ -182,7 +181,7 @@ export default function DJDetailScreen() {
               </View>
               <Text style={styles.heroName}>{dj.stageName || 'DJ'}</Text>
               {dj.location && (
-                <Text style={styles.heroLocation}>📍 {dj.location}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="location-outline" size={14} color={Colors.textSecondary} /><Text style={styles.heroLocation}>{dj.location}</Text></View>
               )}
               <StarRating rating={dj.rating} />
             </View>
@@ -234,7 +233,7 @@ export default function DJDetailScreen() {
               }
             >
               <View style={[styles.portfolioThumb, { backgroundColor: `${Colors.gold}20` }]}>
-                <Text style={{ fontSize: 28 }}>🎧</Text>
+                <Ionicons name="headset" size={28} color={Colors.gold} />
               </View>
               <View style={styles.portfolioInfo}>
                 <Text style={styles.portfolioTitle}>Browse {dj.stageName || 'DJ'}'s Mixes</Text>
@@ -255,7 +254,7 @@ export default function DJDetailScreen() {
               </View>
             ) : (
               <View style={styles.mediaEmpty}>
-                <Text style={{ fontSize: 28 }}>🎬</Text>
+                <Ionicons name="videocam-outline" size={28} color={Colors.textMuted} />
                 <Text style={styles.mediaEmptyText}>
                   {dj.stageName || 'This DJ'} hasn&apos;t posted any videos or photos yet.
                 </Text>
@@ -288,7 +287,7 @@ export default function DJDetailScreen() {
                 colors={[Colors.primary, Colors.primaryDark]}
                 style={styles.ctaBtn}
               >
-                <Text style={styles.ctaBtnText}>📅 Book {dj.stageName || 'DJ'}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons name="calendar" size={17} color="#fff" /><Text style={styles.ctaBtnText}>Book {dj.stageName || 'DJ'}</Text></View>
               </LinearGradient>
             </TouchableOpacity>
           </SafeAreaView>

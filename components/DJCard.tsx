@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Colors } from '../constants/colors';
 import type { DJ } from '../lib/api';
+import { Ionicons } from '@expo/vector-icons';
 
 function Avatar({ name, imageUrl }: { name?: string; imageUrl?: string }) {
   const initials = (name || 'DJ')
@@ -50,9 +51,9 @@ export function DJCard({ dj }: { dj: DJ & { djProfile?: any } }) {
             <Text style={s.name} numberOfLines={1}>{stageName}</Text>
             {isFeatured && <Text style={s.featured}>FEATURED</Text>}
           </View>
-          <Text style={s.location} numberOfLines={1}>⌖ {location}</Text>
+          <Text style={s.location} numberOfLines={1}>{location}</Text>
           <View style={s.statsRow}>
-            <Text style={s.rating}>★ {normalizedRating > 0 ? normalizedRating.toFixed(1) : 'New'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Ionicons name="star" size={12} color={Colors.gold} /><Text style={s.rating}>{normalizedRating > 0 ? normalizedRating.toFixed(1) : 'New'}</Text></View>
             {hourlyRate ? <Text style={s.rate}>From ${hourlyRate}/hr</Text> : <Text style={s.rate}>Request rate</Text>}
           </View>
         </View>

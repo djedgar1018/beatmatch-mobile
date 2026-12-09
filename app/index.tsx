@@ -15,6 +15,7 @@ import { router } from 'expo-router';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
+import { Ionicons } from '@expo/vector-icons';
 
 type Role = 'DJ' | 'VENUE';
 
@@ -23,21 +24,21 @@ const ROLE_OPTIONS: Array<{
   eyebrow: string;
   title: string;
   body: string;
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
 }> = [
   {
     role: 'DJ',
     eyebrow: 'FOR ARTISTS',
     title: "I'm a DJ",
     body: 'Show your sound, find gigs, and build a reputation that travels.',
-    icon: '🎧',
+    icon: 'headset',
   },
   {
     role: 'VENUE',
     eyebrow: 'FOR BUYERS',
     title: "I'm a Venue",
     body: 'Discover proven talent, compare styles, and book the right energy.',
-    icon: '🏟️',
+    icon: 'business',
   },
 ];
 
@@ -124,7 +125,7 @@ export default function WelcomeScreen() {
                 style={({ pressed }) => [s.roleCard, pressed && s.roleCardPressed]}
               >
                 <View style={s.roleTop}>
-                  <Text style={s.roleIcon}>{option.icon}</Text>
+                  <Ionicons name={option.icon} size={24} color={Colors.primaryLight} />
                   <Text style={s.arrow}>↗</Text>
                 </View>
                 <Text style={s.eyebrow}>{option.eyebrow}</Text>

@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/colors';
 import { useDJs } from '../../lib/api';
 import { DJCard } from '../../components/DJCard';
+import { Ionicons } from '@expo/vector-icons';
 
 const GENRES = ['All', 'Hip-Hop', 'R&B', 'House', 'Techno', 'Pop', 'Afrobeats', 'Latin', 'EDM', 'Amapiano', 'Reggae', 'Disco', 'Drum & Bass'];
 
@@ -101,7 +102,7 @@ export default function DiscoverScreen() {
         />
         {search.length > 0 && (
           <TouchableOpacity onPress={() => { setSearch(''); setDebouncedSearch(''); }} hitSlop={8}>
-            <Text style={s.clearBtn}>✕</Text>
+            <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -153,7 +154,7 @@ export default function DiscoverScreen() {
             </View>
           ) : isError ? (
             <View style={s.center}>
-              <Text style={s.emptyIcon}>⚠️</Text>
+              <Ionicons name="warning-outline" size={43} color={Colors.warning} />
               <Text style={s.emptyTitle}>The booth went quiet</Text>
               <Text style={s.emptySub}>We could not load DJs right now.</Text>
               <TouchableOpacity style={s.retryBtn} onPress={() => refetch()}>
@@ -162,7 +163,7 @@ export default function DiscoverScreen() {
             </View>
           ) : (
             <View style={s.center}>
-              <Text style={s.emptyIcon}>🎛️</Text>
+              <Ionicons name="options-outline" size={43} color={Colors.textMuted} />
               <Text style={s.emptyTitle}>No exact matches yet</Text>
               <Text style={s.emptySub}>Try another genre or clear your search.</Text>
             </View>

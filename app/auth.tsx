@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/colors';
 import { login, register } from '../lib/api';
+import { Ionicons } from '@expo/vector-icons';
 
 type Tab = 'login' | 'signup';
 type UserType = 'DJ' | 'VENUE';
@@ -73,7 +74,7 @@ export default function AuthScreen() {
           {/* Logo */}
           <View style={s.logoWrap}>
             <View style={s.logoCircle}>
-              <Text style={s.logoIcon}>🎧</Text>
+              <Ionicons name="headset" size={32} color={Colors.primaryLight} />
             </View>
             <Text style={s.brand}>Mix Match</Text>
             <Text style={s.subtitle}>{tab === 'signup' ? `Create your ${userType === 'DJ' ? 'DJ' : 'venue'} account` : 'The DJ Booking Marketplace'}</Text>
@@ -105,12 +106,12 @@ export default function AuthScreen() {
             {tab === 'login' ? (
               <View style={s.form}>
                 <View style={s.inputWrap}>
-                  <Text style={s.inputIcon}>✉️</Text>
+                  <Ionicons name="mail-outline" size={16} color={Colors.textMuted} style={{ marginRight: 10 }} />
                   <TextInput style={s.input} placeholder="Email address" placeholderTextColor={Colors.textPlaceholder}
                     value={loginEmail} onChangeText={setLoginEmail} keyboardType="email-address" autoCapitalize="none" />
                 </View>
                 <View style={s.inputWrap}>
-                  <Text style={s.inputIcon}>🔒</Text>
+                  <Ionicons name="lock-closed-outline" size={16} color={Colors.textMuted} style={{ marginRight: 10 }} />
                   <TextInput style={s.input} placeholder="Password" placeholderTextColor={Colors.textPlaceholder}
                     value={loginPassword} onChangeText={setLoginPassword} secureTextEntry />
                 </View>
@@ -131,12 +132,12 @@ export default function AuthScreen() {
                   </View>
                 </View>
                 <View style={s.inputWrap}>
-                  <Text style={s.inputIcon}>✉️</Text>
+                  <Ionicons name="mail-outline" size={16} color={Colors.textMuted} style={{ marginRight: 10 }} />
                   <TextInput style={s.input} placeholder="Email address" placeholderTextColor={Colors.textPlaceholder}
                     value={signupEmail} onChangeText={setSignupEmail} keyboardType="email-address" autoCapitalize="none" />
                 </View>
                 <View style={s.inputWrap}>
-                  <Text style={s.inputIcon}>🔒</Text>
+                  <Ionicons name="lock-closed-outline" size={16} color={Colors.textMuted} style={{ marginRight: 10 }} />
                   <TextInput style={s.input} placeholder="Password" placeholderTextColor={Colors.textPlaceholder}
                     value={signupPassword} onChangeText={setSignupPassword} secureTextEntry />
                 </View>
@@ -144,7 +145,7 @@ export default function AuthScreen() {
                 <View style={s.typeRow}>
                   {(['DJ', 'VENUE'] as UserType[]).map(t => (
                     <TouchableOpacity key={t} style={[s.typeCard, userType === t && s.typeCardActive]} onPress={() => setUserType(t)}>
-                      <Text style={s.typeIcon}>{t === 'DJ' ? '🎧' : '🏟️'}</Text>
+                      <Ionicons name={t === 'DJ' ? 'headset' : 'business'} size={20} color={userType === t ? Colors.primaryLight : Colors.textSecondary} />
                       <Text style={[s.typeLabel, userType === t && s.typeLabelActive]}>{t === 'DJ' ? 'DJ' : 'Venue'}</Text>
                     </TouchableOpacity>
                   ))}

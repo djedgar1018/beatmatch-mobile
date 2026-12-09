@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router, Stack } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { useBooking, useBalanceStatus, useSendBalanceInvoice } from '../../lib/api';
+import { Ionicons } from '@expo/vector-icons';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: '#F59E0B',
@@ -14,10 +15,10 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: '#6B7280',
 };
 
-function Row({ icon, label, value }: { icon: string; label: string; value: string }) {
+function Row({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
   return (
     <View style={s.row}>
-      <Text style={s.rowIcon}>{icon}</Text>
+      <View style={{ width: 22 }}><Ionicons name={icon} size={16} color={Colors.textSecondary} /></View>
       <View style={{ flex: 1 }}>
         <Text style={s.rowLabel}>{label}</Text>
         <Text style={s.rowValue}>{value}</Text>
@@ -95,20 +96,20 @@ export default function BookingDetailScreen() {
         </View>
 
         <View style={s.card}>
-          <Row icon="📅" label="Event Date" value={date} />
-          <Row icon="⏱️" label="Duration" value={`${booking.duration} hours`} />
-          {rate ? <Row icon="💰" label="Rate" value={`$${rate}/hr`} /> : null}
+          <Row icon="calendar-outline" label="Event Date" value={date} />
+          <Row icon="time-outline" label="Duration" value={`${booking.duration} hours`} />
+          {rate ? <Row icon="cash-outline" label="Rate" value={`$${rate}/hr`} /> : null}
           {(booking.eventDescription || booking.description) ? (
-            <Row icon="📝" label="Details" value={booking.eventDescription || booking.description || ''} />
+            <Row icon="document-text-outline" label="Details" value={booking.eventDescription || booking.description || ''} />
           ) : null}
         </View>
 
         <View style={s.card}>
           <Text style={s.sectionTitle}>Payment</Text>
-          <Row icon={depositPaid ? '✅' : '⏳'} label="Deposit" value={depositPaid ? 'Paid' : 'Not paid yet'} />
+          <Row icon={depositPaid ? 'checkmark-circle' : 'time-outline'} label="Deposit" value={depositPaid ? 'Paid' : 'Not paid yet'} />
           {depositPaid && (
             <Row
-              icon={balancePaid ? '✅' : '⏳'}
+              icon={balancePaid ? 'checkmark-circle' : 'time-outline'}
               label="Balance"
               value={
                 balancePaid

@@ -9,6 +9,7 @@ import { useProfile } from '../../lib/api';
 import { signOutRevenueCatIdentity } from '../../lib/iap';
 import { Avatar } from '../../components/Avatar';
 import { chooseAvatar, removeAvatar, showAvatarMenu, type AvatarSource } from '../../lib/avatar';
+import { Ionicons } from '@expo/vector-icons';
 
 function InfoRow({ label, value }: { label: string; value?: string | number }) {
   if (!value) return null;
@@ -83,7 +84,7 @@ export default function ProfileScreen() {
   if (!user) return (
     <SafeAreaView style={s.safe}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-        <Text style={{ fontSize: 40, marginBottom: 16 }}>👤</Text>
+        <View style={{ marginBottom: 16 }}><Ionicons name="person-circle-outline" size={40} color={Colors.textMuted} /></View>
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>Your Profile</Text>
         <Text style={{ color: '#8B9DB5', fontSize: 15, textAlign: 'center', marginBottom: 32 }}>
           Create an account to build your DJ profile or manage your bookings.
@@ -129,7 +130,7 @@ export default function ProfileScreen() {
             {uploading ? (
               <View style={s.avatarBusy}><ActivityIndicator color="#fff" /></View>
             ) : (
-              <View style={s.cameraBadge}><Text style={s.cameraBadgeText}>📷</Text></View>
+              <View style={s.cameraBadge}><Ionicons name="camera" size={14} color={Colors.primaryLight} /></View>
             )}
           </TouchableOpacity>
           <TouchableOpacity onPress={() => editPhoto(!!profile.profileImageUrl)} disabled={uploading}>
@@ -138,7 +139,7 @@ export default function ProfileScreen() {
           <Text style={s.name}>{displayName}</Text>
           {profile.user?.email && <Text style={s.email}>{profile.user.email}</Text>}
           <View style={s.typeBadge}>
-            <Text style={s.typeText}>{isDJ ? '🎧 DJ' : '🏟️ Venue'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name={isDJ ? 'headset' : 'business'} size={14} color={Colors.primaryLight} /><Text style={s.typeText}>{isDJ ? 'DJ' : 'Venue'}</Text></View>
           </View>
         </View>
 

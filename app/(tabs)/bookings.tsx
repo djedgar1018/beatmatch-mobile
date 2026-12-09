@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { useBookings, type Booking } from '../../lib/api';
 import { getStoredAuthUser } from '../../lib/auth';
+import { Ionicons } from '@expo/vector-icons';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: '#F59E0B',
@@ -33,18 +34,18 @@ function BookingItem({ booking }: { booking: Booking }) {
       </View>
       <View style={s.cardMeta}>
         <View style={s.metaRow}>
-          <Text style={s.metaIcon}>📅</Text>
+          <View style={{ width: 18 }}><Ionicons name="calendar-outline" size={13} color={Colors.textSecondary} /></View>
           <Text style={s.metaText}>{date}</Text>
         </View>
         {booking.djProfile?.stageName && (
           <View style={s.metaRow}>
-            <Text style={s.metaIcon}>🎧</Text>
+            <View style={{ width: 18 }}><Ionicons name="headset-outline" size={13} color={Colors.textSecondary} /></View>
             <Text style={s.metaText}>{booking.djProfile.stageName}</Text>
           </View>
         )}
         {booking.proposedRate && (
           <View style={s.metaRow}>
-            <Text style={s.metaIcon}>💰</Text>
+            <View style={{ width: 18 }}><Ionicons name="cash-outline" size={13} color={Colors.textSecondary} /></View>
             <Text style={s.metaText}>${booking.proposedRate}/hr</Text>
           </View>
         )}
@@ -69,7 +70,7 @@ function GuestBookings() {
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.guestWrap} showsVerticalScrollIndicator={false}>
-        <Text style={s.guestIcon}>📅</Text>
+        <View style={{ marginTop: 16, marginBottom: 14 }}><Ionicons name="calendar-outline" size={44} color={Colors.textMuted} /></View>
         <Text style={s.guestTitle}>Booking on Mix Match</Text>
         <Text style={s.guestText}>
           You can browse how bookings work without creating an account. Accounts are only needed when you send a real booking request or view your private booking history.
@@ -145,7 +146,7 @@ export default function BookingsScreen() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={s.empty}>
-                <Text style={s.emptyIcon}>📅</Text>
+                <Ionicons name="calendar-outline" size={52} color={Colors.textMuted} />
                 <Text style={s.emptyTitle}>No bookings yet</Text>
                 <Text style={s.emptySub}>Bookings will appear here once created</Text>
               </View>

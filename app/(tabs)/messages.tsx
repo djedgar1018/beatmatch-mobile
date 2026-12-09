@@ -6,6 +6,7 @@ import { Colors } from '../../constants/colors';
 import { useConversations, type Conversation } from '../../lib/api';
 import { Avatar } from '../../components/Avatar';
 import { getStoredAuthUser } from '../../lib/auth';
+import { Ionicons } from '@expo/vector-icons';
 
 function ConversationItem({ conv }: { conv: Conversation }) {
   const initials = (conv.participantName || '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
@@ -36,7 +37,7 @@ function GuestMessages() {
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
       <View style={s.guestWrap}>
-        <Text style={s.guestIcon}>💬</Text>
+        <View style={{ marginBottom: 14 }}><Ionicons name="chatbubbles-outline" size={44} color={Colors.textMuted} /></View>
         <Text style={s.guestTitle}>Messages</Text>
         <Text style={s.guestText}>
           You can learn how messaging works without registering. Private inboxes, conversation history, and sending messages are account-specific and stay protected until you sign in.
@@ -107,7 +108,7 @@ export default function MessagesScreen() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={s.empty}>
-                <Text style={s.emptyIcon}>💬</Text>
+                <Ionicons name="chatbubbles-outline" size={52} color={Colors.textMuted} />
                 <Text style={s.emptyTitle}>No messages yet</Text>
                 <Text style={s.emptySub}>Start a conversation by booking a DJ</Text>
               </View>
