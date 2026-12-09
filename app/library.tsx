@@ -91,7 +91,7 @@ export default function LibraryScreen() {
     if (!file) return setFormError('Choose an audio file first.');
     if (!title.trim()) return setFormError('Add a title for your mix.');
     if (!genre.trim()) return setFormError('Add a genre.');
-    if (!isFinite(dollars) || dollars < 0) return setFormError('Enter a price in dollars, like 9.99.');
+    if (!isFinite(dollars) || dollars < 0.99) return setFormError('Enter a price of at least $0.99, like 9.99.');
     if (!rights) return setFormError('You need to confirm you own the rights to this mix.');
     setBusy(true);
     try {
@@ -164,7 +164,7 @@ export default function LibraryScreen() {
                 <Text style={styles.mixTitle} numberOfLines={1}>{item.title}</Text>
                 <Text style={styles.mixMeta}>{item.genre || 'No genre'}</Text>
               </View>
-              <Text style={styles.mixPrice}>${Number(item.price ?? 0).toFixed(2)}</Text>
+              <Text style={styles.mixPrice}>${(Number(item.price ?? 0) / 100).toFixed(2)}</Text>
             </View>
           )}
         />
