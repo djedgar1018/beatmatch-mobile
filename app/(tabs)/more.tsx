@@ -108,6 +108,7 @@ export default function MoreScreen() {
           {user ? (
             <>
               <MenuItem icon="musical-notes-outline" label="Mix Library" onPress={() => router.push('/library' as any)} />
+              <MenuItem icon="clipboard-outline" label="My Contracts" onPress={() => router.push('/contracts' as any)} />
             </>
           ) : (
             <MenuItem icon="person-outline" label="Sign In or Create Free Account" onPress={() => router.push('/auth' as any)} />

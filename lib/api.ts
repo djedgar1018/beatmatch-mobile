@@ -445,3 +445,71 @@ export function useUpdateProfile() {
     },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Contracts
+// ---------------------------------------------------------------------------
+
+export type ContractStatus = 'draft' | 'pending_dj' | 'pending_venue' | 'signed' | 'expired' | 'cancelled';
+
+export interface Contract {
+  id: string;
+  bookingId: string;
+  djId: string;
+  venueId: string;
+  riderDetails?: { hospitality?: string[]; equipment?: string[]; backstage?: string[]; transportation?: string; accommodation?: string } | null;
+  technicalRequirements?: { soundSystem?: string; monitors?: string; djBooth?: string; lighting?: string; other?: string[] } | null;
+  paymentTerms?: { totalAmount?: number; depositAmount?: number; depositDueDate?: string; finalPaymentDue?: string; paymentMethod?: string } | null;
+  cancellationPolicy?: string | null;
+  additionalTerms?: string | null;
+  djSignature?: string | null;
+  djSignedAt?: string | null;
+  venueSignature?: string | null;
+  venueSignedAt?: string | null;
+  status: ContractStatus;
+  createdAt?: string;
+}
+
+export function useContracts(enabled = true) {
+  return useQuery<Contract[]>({
+    queryKey: ['contracts'],
+    queryFn: async () => (await apiFetch<{ contracts?: Contract[] }>('/api/contracts')).contracts ?? [],
+    enabled,
+  });
+}
+
+export function useContract(id: string | undefined) {
+  return useQuery<{ contract: Contract; booking: Booking | null }>({
+    queryKey: ['contract', id],
+    queryFn: () => apiFetch<{ contract: Contract; booking: Booking | null }>(`/api/contracts/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function useSignContract(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (signature: string) =>
+      apiFetch<Contract>(`/api/contracts/${id}/sign`, {
+        method: 'PATCH',
+        body: JSON.stringify({ signature }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contract', id] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+    },
+  });
+}
+
+/** Downloads the contract PDF (bearer auth) to the cache dir and returns its file URI. */
+export async function downloadContractPdf(id: string): Promise<string> {
+  const FileSystem = await import('expo-file-system/legacy');
+  const token = await AsyncStorage.getItem('api_token');
+  const dest = `${FileSystem.cacheDirectory}mixmatch-contract-${id.slice(0, 8)}.pdf`;
+  const res = await FileSystem.downloadAsync(`${BASE_URL}/api/contracts/${id}/pdf`, dest, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (res.status === 403) throw new Error('PDF download is part of a paid plan.');
+  if (res.status !== 200) throw new Error('Could not download the PDF. Try again.');
+  return res.uri;
+}
