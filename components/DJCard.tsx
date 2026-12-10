@@ -57,7 +57,7 @@ export function DJCard({ dj }: { dj: DJ & { djProfile?: any } }) {
             {hourlyRate ? <Text style={s.rate}>From ${hourlyRate}/hr</Text> : <Text style={s.rate}>Request rate</Text>}
           </View>
         </View>
-        <View style={s.openCircle}><Text style={s.openArrow}>↗</Text></View>
+        <View style={s.openCircle}><Ionicons name="arrow-forward" size={15} color={Colors.primaryLight} style={{ transform: [{ rotate: "-45deg" }] }} /></View>
       </View>
 
       {profile.bio ? <Text style={s.bio} numberOfLines={2}>{profile.bio}</Text> : null}
@@ -93,7 +93,6 @@ const s = StyleSheet.create({
   rating: { color: Colors.gold, fontSize: 12, fontWeight: '800' },
   rate: { color: Colors.text, fontSize: 12, fontWeight: '700' },
   openCircle: { width: 31, height: 31, borderRadius: 16, backgroundColor: Colors.primaryMuted, alignItems: 'center', justifyContent: 'center' },
-  openArrow: { color: Colors.primaryLight, fontSize: 15, fontWeight: '900' },
   bio: { color: Colors.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 13 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, paddingTop: 12, borderTopWidth: 1, borderTopColor: Colors.border },
   genreRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },

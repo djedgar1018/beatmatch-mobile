@@ -126,7 +126,7 @@ export default function WelcomeScreen() {
               >
                 <View style={s.roleTop}>
                   <Ionicons name={option.icon} size={24} color={Colors.primaryLight} />
-                  <Text style={s.arrow}>↗</Text>
+                  <Ionicons name="arrow-forward" size={18} color={Colors.primaryLight} style={{ transform: [{ rotate: "-45deg" }] }} />
                 </View>
                 <Text style={s.eyebrow}>{option.eyebrow}</Text>
                 <Text style={s.roleTitle}>{option.title}</Text>
@@ -170,7 +170,6 @@ const s = StyleSheet.create({
   roleCardPressed: { transform: [{ scale: 0.975 }], borderColor: Colors.primaryLight, backgroundColor: 'rgba(63,37,94,0.96)' },
   roleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 },
   roleIcon: { fontSize: 24 },
-  arrow: { color: Colors.primaryLight, fontSize: 18, fontWeight: '800' },
   eyebrow: { color: Colors.primaryLight, fontSize: 8, fontWeight: '900', letterSpacing: 1.2, marginBottom: 5 },
   roleTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 7 },
   roleBody: { color: 'rgba(255,255,255,0.58)', fontSize: 11, lineHeight: 16 },
