@@ -2,6 +2,7 @@ import { ActionSheetIOS, Alert, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import { BASE_URL } from './api';
 
 // Profile picture flow: ask for photo (or camera) access, let the user crop a square, shrink to a 512px JPEG
@@ -50,14 +51,16 @@ export async function chooseAvatar(source: AvatarSource): Promise<string | null>
   actions.push({ resize: { width: SIZE, height: SIZE } });
   const out = await ImageManipulator.manipulateAsync(a.uri, actions, { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG });
 
-  const blob = await (await fetch(out.uri)).blob();
-  const res = await fetch(`${BASE_URL}/api/me/avatar`, {
-    method: 'PUT',
+  // Native file upload: fetch(file://).blob() throws "Creating blobs from 'ArrayBuffer'... not supported" under expo/fetch.
+  const res = await FileSystem.uploadAsync(`${BASE_URL}/api/me/avatar`, out.uri, {
+    httpMethod: 'PUT',
+    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     headers: { 'Content-Type': 'image/jpeg', ...(await authHeader()) },
-    body: blob,
   });
-  const d: any = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(d?.message ?? 'Could not upload your photo. Try again.');
+  let d: any = {};
+  try { d = JSON.parse(res.body); } catch {}
+  if (res.status < 200 || res.status >= 300) throw new Error(d?.message ?? 'Could not upload your photo. Try again.');
+  if (!d?.avatarUrl) throw new Error('Upload finished but no photo URL came back. Try again.');
   return d.avatarUrl as string;
 }
 
