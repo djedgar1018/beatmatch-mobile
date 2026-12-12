@@ -21,7 +21,7 @@ export default function MixDeepLink() {
   }, [id]);
   return (
     <View style={styles.root}>
-      <Stack.Screen options={{ title: item ? plainText(item.title) : 'Mix', headerStyle: { backgroundColor: Colors.surface }, headerTintColor: Colors.textPrimary }} />
+      <Stack.Screen options={{ title: item ? plainText(item.title) : 'Mix', headerBackTitle: 'Back', headerStyle: { backgroundColor: Colors.surface }, headerTintColor: Colors.textPrimary }} />
       {err ? (
         <>
           <Ionicons name="alert-circle-outline" size={48} color={Colors.textMuted} />

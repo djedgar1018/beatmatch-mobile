@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, Stack } from 'expo-router';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, Linking, Modal, TextInput, Switch,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert, useWindowDimensions,
@@ -182,7 +182,7 @@ export default function LibraryScreen() {
       await load();
       if (bad.length === 0) {
         setTkOpen(false); setTkText(''); setTkRights(false);
-        Alert.alert('Videos imported', `${res.added} added${dup ? `, ${dup} already in your library` : ''}${wm ? '. Some files may carry a watermark from the source app. For a clean copy, upload from your camera roll.' : ''}.`);
+        Alert.alert('Videos imported', `${res.added} added${dup ? `, ${dup} already in your library` : ''}${wm ? '. The source app may have burned its logo into the video. For a clean copy, delete it and upload from your camera roll.' : ''}.`);
       } else {
         setTkText(bad.map((b) => b.url).join('\n'));
         setTkMsg(`${res.added} added. ${bad.length} could not be imported: ${bad[0].message || 'unknown error'}`);
@@ -220,9 +220,18 @@ export default function LibraryScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.headerRow}>
-        <Text style={styles.title}>My Mix Library</Text>
+        <TouchableOpacity
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/more' as never))}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Ionicons name="chevron-back" size={24} color={C.textPrimary} />
+        </TouchableOpacity>
+        <Text style={[styles.title, { flex: 1, paddingLeft: 4 }]}>My Mix Library</Text>
       </View>
       {isDJ && (
         <View style={styles.actionRow}>
@@ -297,7 +306,7 @@ export default function LibraryScreen() {
         />
       )}
 
-      <Modal visible={open} animationType="slide" onRequestClose={() => !busy && setOpen(false)}>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => !busy && setOpen(false)}>
         <SafeAreaView style={styles.container}>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.headerRow}>
@@ -343,7 +352,7 @@ export default function LibraryScreen() {
         </SafeAreaView>
       </Modal>
 
-      <Modal visible={tkOpen} animationType="slide" onRequestClose={() => !tkBusy && setTkOpen(false)}>
+      <Modal visible={tkOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => !tkBusy && setTkOpen(false)}>
         <SafeAreaView style={styles.container}>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.headerRow}>

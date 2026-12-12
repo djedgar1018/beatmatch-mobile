@@ -163,13 +163,21 @@ export default function RootLayout() {
               <Stack.Screen
                 name="mixes"
                 options={{
+                  title: 'Mixes',
+                  headerBackTitle: 'Back',
                   headerStyle: { backgroundColor: Colors.surface },
                   headerTintColor: Colors.textPrimary,
                 }}
               />
               <Stack.Screen
+                name="mix/[id]"
+                options={{ headerBackTitle: 'Back' }}
+              />
+              <Stack.Screen
                 name="library"
                 options={{
+                  title: 'Mix Library',
+                  headerBackTitle: 'Back',
                   headerStyle: { backgroundColor: Colors.surface },
                   headerTintColor: Colors.textPrimary,
                 }}

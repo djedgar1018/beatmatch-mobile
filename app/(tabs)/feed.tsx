@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VideoView } from 'expo-video';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { BASE_URL, apiFetch } from '../../lib/api';
@@ -108,11 +109,11 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
         )}
       </View>
       <>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={tap} accessibilityLabel={isCur && p.playing ? 'Pause' : 'Play'}>
+        <TouchableOpacity style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} activeOpacity={1} onPress={tap} accessibilityLabel={isCur && p.playing ? 'Pause' : 'Play'}>
           {!(isCur && p.playing) ? <View style={styles.centerPlay}><Ionicons name="play" size={32} color="#fff" /></View> : null}
         </TouchableOpacity>
       </>
-      <View style={styles.scrim} pointerEvents="none" />
+      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.75)']} style={styles.scrim} pointerEvents="none" />
 
       <View style={styles.railCol}>
         <TouchableOpacity style={styles.avatarBtn} onPress={() => item.dj && router.push(`/dj/${item.dj.id}`)} accessibilityLabel={`Open ${item.dj?.name || 'DJ'} profile`}>
@@ -261,8 +262,8 @@ const styles = StyleSheet.create({
   filterText: { color: '#ddd', fontSize: 14, fontWeight: '600' },
   card: { backgroundColor: '#000', overflow: 'hidden' },
   art: { backgroundColor: C.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  centerPlay: { position: 'absolute', top: '40%', alignSelf: 'center', left: '50%', marginLeft: -36, width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
-  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(0,0,0,0.45)' },
+  centerPlay: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
   railCol: { position: 'absolute', right: 8, bottom: 180, alignItems: 'center', gap: 4 },
   rail: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   railText: { color: '#fff', fontSize: 12, fontWeight: '600', marginTop: 2 },
