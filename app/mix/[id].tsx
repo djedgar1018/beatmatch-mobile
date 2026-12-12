@@ -6,10 +6,12 @@ import { Colors } from '../../constants/colors';
 import { apiFetch } from '../../lib/api';
 import { plainText } from '../../lib/text';
 import { usePlayer, type FeedItem } from '../../lib/player';
+import { captureRef } from '../../lib/referral';
 
 /** Deep link target: mix-match://mix/<id> and https://.../m/<id>. */
 export default function MixDeepLink() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ref } = useLocalSearchParams<{ id: string; ref?: string }>();
+  useEffect(() => { captureRef(ref, id); }, [ref, id]);
   const p = usePlayer();
   const [item, setItem] = useState<FeedItem | null>(null);
   const [err, setErr] = useState('');

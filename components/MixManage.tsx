@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors as C } from '../constants/colors';
 import { apiFetch, BASE_URL } from '../lib/api';
 import { plainText } from '../lib/text';
+import ShareSheet from './ShareSheet';
 import { fmtTime, type FeedItem, type TrackMark } from '../lib/player';
 import { StatusBadge, statusKind } from './StatusBadge';
 
@@ -34,6 +35,7 @@ interface Props {
 /** Per-mix management sheet: pin to profile, edit tracklist, copy share link, preview. */
 export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props) {
   const [pinned, setPinned] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -97,7 +99,8 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
                   <Text style={styles.actionText}>Watch</Text>
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity style={styles.action} onPress={() => Share.share({ message: `${plainText(mix.title)} on Mix-Match`, url: `${BASE_URL}/m/${mix.id}` })}>
+              <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} mixId={mix.id} title={plainText(mix.title)} />
+              <TouchableOpacity style={styles.action} onPress={() => setShareOpen(true)}>
                 <Ionicons name="share-outline" size={20} color={C.primaryLight} />
                 <Text style={styles.actionText}>Share link</Text>
               </TouchableOpacity>

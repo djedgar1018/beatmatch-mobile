@@ -11,6 +11,7 @@ import { router, useIsFocused } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { BASE_URL, apiFetch } from '../../lib/api';
 import { plainText } from '../../lib/text';
+import ShareSheet from '../../components/ShareSheet';
 import { absUrl, fmtTime, usePlayer, type FeedItem } from '../../lib/player';
 
 const C = Colors;
@@ -92,7 +93,8 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
     }
   };
 
-  const share = () => Share.share({ message: `${title} by ${item.dj?.name || 'a DJ'} on Mix Match\n${BASE_URL}/m/${item.id}`, url: `${BASE_URL}/m/${item.id}` }).catch(() => {});
+  const [shareOpen, setShareOpen] = useState(false);
+  const share = () => setShareOpen(true);
   const tap = () => { if (isCur) p.toggle(); else p.load(item); };
   const tags = (item.genre || '').split(/[,/]/).map((g) => plainText(g)).filter(Boolean).slice(0, 3);
 
@@ -126,6 +128,7 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
         <RailButton icon={item.likedByMe ? 'heart' : 'heart-outline'} active={item.likedByMe} label={String(item.likeCount || 0)} onPress={() => act('like')} a11y={item.likedByMe ? 'Unlike' : 'Like'} />
         <RailButton icon="repeat" active={item.repostedByMe} label={String(item.repostCount || 0)} onPress={() => act('repost')} a11y={item.repostedByMe ? 'Remove repost' : 'Repost'} />
         <RailButton icon="share-outline" onPress={share} a11y="Share" />
+        <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} mixId={item.id} title={title} djName={item.dj?.name} />
         {item.mediaType === 'video' ? (
           <RailButton icon={audioOnly ? 'videocam-outline' : 'headset-outline'} onPress={() => setAudioOnly((v) => !v)} a11y={audioOnly ? 'Show video' : 'Audio only'} />
         ) : null}

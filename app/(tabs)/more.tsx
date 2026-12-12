@@ -8,6 +8,7 @@ import { Linking } from 'react-native';
 import { Colors } from '../../constants/colors';
 import { signOutRevenueCatIdentity } from '../../lib/iap';
 import { Ionicons } from '@expo/vector-icons';
+import ReferralCard from '../../components/ReferralCard';
 
 const BASE_URL = 'https://beat-match-production.up.railway.app';
 
@@ -18,7 +19,7 @@ function MenuItem({ icon, label, onPress, danger }: { icon: React.ComponentProps
         <Ionicons name={icon} size={18} color={danger ? Colors.error : Colors.primaryLight} />
       </View>
       <Text style={[s.menuLabel, danger && s.menuLabelDanger]}>{label}</Text>
-      <Text style={[s.chevron, danger && { color: Colors.error }]}>›</Text>
+      <Ionicons name="chevron-forward" size={18} color={danger ? Colors.error : Colors.textMuted} />
     </TouchableOpacity>
   );
 }
@@ -102,6 +103,12 @@ export default function MoreScreen() {
             <Text style={s.brandTag}>The DJ Booking Marketplace</Text>
           </View>
         </View>
+
+        {user ? (
+          <Section title="Your shares">
+            <View style={{ padding: 12 }}><ReferralCard /></View>
+          </Section>
+        ) : null}
 
         <Section title="Account">
           <MenuItem icon="star-outline" label="Subscription Plans" onPress={() => router.push('/subscription' as any)} />

@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/colors';
 import { login, register } from '../lib/api';
+import { getStoredRef } from '../lib/referral';
 import { Ionicons } from '@expo/vector-icons';
 
 type Tab = 'login' | 'signup';
@@ -52,7 +53,7 @@ export default function AuthScreen() {
     }
     setLoading(true);
     try {
-      const user = await register({ firstName, lastName, email: signupEmail, password: signupPassword, userType });
+      const user = await register({ firstName, lastName, email: signupEmail, password: signupPassword, userType, referralCode: await getStoredRef() });
       await AsyncStorage.setItem('auth_user', JSON.stringify(user));
       setTimeout(() => {
         try { router.replace('/(tabs)' as any); } catch { router.push('/(tabs)' as any); }

@@ -100,6 +100,7 @@ export interface RegisterPayload {
   firstName: string;
   lastName: string;
   userType: 'DJ' | 'VENUE';
+  referralCode?: string;
 }
 
 export interface AuthResponse {
