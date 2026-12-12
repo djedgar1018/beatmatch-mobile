@@ -47,7 +47,6 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
 
   if (!mix) return null;
   const pinFull = !mix.pinned && pinnedCount >= 3;
-  const isTikTok = mix.mediaType === 'tiktok';
 
   const save = async () => {
     setErr('');
@@ -112,7 +111,7 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
               <Switch value={pinned} onValueChange={setPinned} disabled={pinFull && !pinned} trackColor={{ true: C.primary, false: C.border }} />
             </View>
 
-            {!isTikTok ? (
+            <>
               <>
                 <Text style={styles.label}>Tracklist</Text>
                 <Text style={styles.help}>Listeners tap a track to jump to it. Use the time it starts, like 12:30.</Text>
@@ -132,7 +131,7 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
                   <Text style={styles.actionText}>Add track</Text>
                 </TouchableOpacity>
               </>
-            ) : null}
+            </>
 
             {err ? <Text style={styles.err}>{err}</Text> : null}
             <TouchableOpacity style={[styles.save, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>

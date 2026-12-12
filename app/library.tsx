@@ -29,10 +29,9 @@ interface MyMix {
   price?: number | string;
   isPublished?: boolean;
   isActive?: boolean;
-  mediaType?: 'audio' | 'video' | 'tiktok';
+  mediaType?: 'audio' | 'video';
   thumbnailUrl?: string | null;
   videoStreamUrl?: string;
-  embedUrl?: string | null;
   playCount?: number;
   likeCount?: number;
   repostCount?: number;
@@ -70,9 +69,6 @@ export default function LibraryScreen() {
   const [tkRights, setTkRights] = useState(false);
   const [tkBusy, setTkBusy] = useState(false);
   const [tkMsg, setTkMsg] = useState('');
-  const [tkApi, setTkApi] = useState<{ enabled: boolean; linked: boolean } | null>(null);
-  const [tkList, setTkList] = useState<{ id: string; title: string; cover?: string; shareUrl: string }[] | null>(null);
-  const [tkPick, setTkPick] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     setLoadError('');
@@ -171,52 +167,22 @@ export default function LibraryScreen() {
     }
   };
 
-  const loadTkStatus = useCallback(() => {
-    apiFetch<{ enabled: boolean; linked: boolean }>('/api/tiktok/status').then(setTkApi).catch(() => setTkApi({ enabled: false, linked: false }));
-  }, []);
-
-  const connectTikTok = async () => {
-    setTkMsg('');
-    try {
-      const r = await apiFetch<{ url: string }>('/api/tiktok/auth-url', { method: 'POST' });
-      await Linking.openURL(r.url);
-    } catch (e: any) { setTkMsg(e?.message || 'Could not start TikTok connect.'); }
-  };
-
-  const listMyTikToks = async () => {
-    setTkMsg(''); setTkBusy(true);
-    try {
-      const r = await apiFetch<{ videos: { id: string; title: string; cover?: string; shareUrl: string }[] }>('/api/tiktok/videos', { method: 'POST', body: JSON.stringify({}) });
-      setTkList(r.videos);
-      setTkPick({});
-    } catch (e: any) { setTkMsg(e?.message || 'Could not load your TikToks.'); }
-    finally { setTkBusy(false); }
-  };
-
-  const importPicked = () => {
-    const urls = (tkList || []).filter((v) => tkPick[v.id]).map((v) => v.shareUrl);
-    if (!urls.length) return setTkMsg('Tap the videos you want to add.');
-    setTkText(urls.join('\n'));
-    setTkRights(true);
-    setTkList(null);
-    setTkMsg('Selected. Confirm below and tap Import videos.');
-  };
-
-  const importTikTok = async () => {
+  const importFromLink = async () => {
     setTkMsg('');
     const urls = tkText.split(/\s+/).map((u) => u.trim()).filter(Boolean);
-    if (urls.length === 0) return setTkMsg('Paste at least one TikTok video link.');
-    if (!tkRights) return setTkMsg('Confirm these TikToks are yours.');
+    if (urls.length === 0) return setTkMsg('Paste at least one video link.');
+    if (!tkRights) return setTkMsg('Confirm these videos are yours.');
     setTkBusy(true);
     try {
-      const res = await apiFetch<{ results: { url: string; status: string; message?: string }[]; added: number }>(
+      const res = await apiFetch<{ results: { url: string; status: string; message?: string; watermarkSuspected?: boolean }[]; added: number }>(
         '/api/mixes/tiktok/import', { method: 'POST', body: JSON.stringify({ urls, rightsConfirmed: true }) });
       const bad = res.results.filter((r) => r.status === 'error');
       const dup = res.results.filter((r) => r.status === 'duplicate').length;
+      const wm = res.results.some((r) => r.watermarkSuspected);
       await load();
       if (bad.length === 0) {
         setTkOpen(false); setTkText(''); setTkRights(false);
-        Alert.alert('TikTok imported', `${res.added} added${dup ? `, ${dup} already in your library` : ''}.`);
+        Alert.alert('Videos imported', `${res.added} added${dup ? `, ${dup} already in your library` : ''}${wm ? '. Some files may carry a watermark from the source app. For a clean copy, upload from your camera roll.' : ''}.`);
       } else {
         setTkText(bad.map((b) => b.url).join('\n'));
         setTkMsg(`${res.added} added. ${bad.length} could not be imported: ${bad[0].message || 'unknown error'}`);
@@ -236,7 +202,7 @@ export default function LibraryScreen() {
       {isDJ ? (
         <>
           <Text style={styles.emptyTitle}>No Mixes Yet</Text>
-          <Text style={styles.emptyText}>Upload your first mix or import a TikTok to start building your profile.</Text>
+          <Text style={styles.emptyText}>Upload your first mix or video to start building your profile.</Text>
           <TouchableOpacity style={styles.btn} onPress={openUpload}>
             <Text style={styles.btnText}>Upload a mix</Text>
           </TouchableOpacity>
@@ -264,9 +230,9 @@ export default function LibraryScreen() {
             <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
             <Text style={styles.uploadBtnText}>Upload Mix</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.outlineBtn, { flex: 1 }]} onPress={() => { setTkMsg(''); setTkList(null); setTkOpen(true); loadTkStatus(); }}>
-            <Ionicons name="logo-tiktok" size={18} color={C.primaryLight} />
-            <Text style={styles.outlineBtnText}>Import TikTok</Text>
+          <TouchableOpacity style={[styles.outlineBtn, { flex: 1 }]} onPress={() => { setTkMsg(''); setTkOpen(true); }}>
+            <Ionicons name="link-outline" size={18} color={C.primaryLight} />
+            <Text style={styles.outlineBtnText}>Import video</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -297,27 +263,27 @@ export default function LibraryScreen() {
           ) : null}
           ListEmptyComponent={renderEmpty}
           renderItem={({ item }) => {
-            const isMedia = item.mediaType === 'video' || item.mediaType === 'tiktok';
+            const isMedia = item.mediaType === 'video';
             const thumb = item.thumbnailUrl ? (item.thumbnailUrl.startsWith('http') ? item.thumbnailUrl : `${BASE_URL}${item.thumbnailUrl}`) : null;
             return (
               <TouchableOpacity style={[styles.tile, { width: tileW }]} activeOpacity={0.85} onPress={() => setManaging(item)}
                 accessibilityLabel={`Manage ${plainText(item.title)}`}>
                 <View style={[styles.art, { width: tileW, height: tileW }]}>
                   {thumb ? <Image source={{ uri: thumb }} style={{ width: tileW, height: tileW }} /> : (
-                    <Ionicons name={item.mediaType === 'tiktok' ? 'logo-tiktok' : isMedia ? 'videocam' : 'musical-notes'} size={40} color={C.primaryLight} />
+                    <Ionicons name={isMedia ? 'videocam' : 'musical-notes'} size={40} color={C.primaryLight} />
                   )}
                   <View style={styles.badgeTL}>
                     {item.pinned ? <StatusBadge kind="pinned" compact /> : null}
                     {statusKind(item.processingStatus) !== 'ready' ? <StatusBadge kind={statusKind(item.processingStatus)} /> : null}
                   </View>
                   <View style={styles.typeChip}>
-                    <Ionicons name={item.mediaType === 'tiktok' ? 'logo-tiktok' : isMedia ? 'videocam' : 'musical-notes'} size={12} color="#fff" />
+                    <Ionicons name={isMedia ? 'videocam' : 'musical-notes'} size={12} color="#fff" />
                   </View>
                 </View>
                 <View style={{ padding: 12 }}>
                   <Text style={styles.mixTitle} numberOfLines={1}>{plainText(item.title)}</Text>
                   <Text style={styles.mixMeta} numberOfLines={1}>
-                    {item.genre ? plainText(item.genre) : item.mediaType === 'tiktok' ? 'TikTok' : item.mediaType === 'video' ? 'Video' : 'Mix'}
+                    {item.genre ? plainText(item.genre) : item.mediaType === 'video' ? 'Video' : 'Mix'}
                   </Text>
                   <View style={styles.tileFoot}>
                     <Ionicons name="play" size={12} color={C.textSecondary} />
@@ -381,56 +347,26 @@ export default function LibraryScreen() {
         <SafeAreaView style={styles.container}>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.headerRow}>
-              <Text style={styles.title}>Import TikTok</Text>
+              <Text style={styles.title}>Import video</Text>
               <TouchableOpacity disabled={tkBusy} onPress={() => setTkOpen(false)} hitSlop={10} accessibilityLabel="Close">
                 <Ionicons name="close" size={26} color={C.textSecondary} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 0 }} keyboardShouldPersistTaps="handled">
               <Text style={styles.helpText}>
-                Open a video in TikTok, tap Share, Copy link, then paste it here. Add one link per line, up to 20.
-                Videos play through TikTok and are not copied into Mix-Match.
+                Paste a link to a video you own, one link per line, up to 20. We copy the file into your library so it plays here. If a link cannot be copied, upload the video from your camera roll.
               </Text>
-              {tkApi?.enabled ? (
-                <View style={{ marginTop: 16 }}>
-                  {tkApi.linked ? (
-                    <TouchableOpacity style={styles.outlineBtn} onPress={listMyTikToks} disabled={tkBusy}>
-                      <Ionicons name="list" size={18} color={C.primaryLight} />
-                      <Text style={styles.outlineBtnText}>Choose from my TikToks</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <TouchableOpacity style={styles.outlineBtn} onPress={connectTikTok}>
-                      <Ionicons name="link" size={18} color={C.primaryLight} />
-                      <Text style={styles.outlineBtnText}>Connect TikTok account</Text>
-                    </TouchableOpacity>
-                  )}
-                  {tkList ? (tkList.length === 0 ? <Text style={[styles.helpText, { marginTop: 12 }]}>No public videos found on that account. Paste links below instead.</Text> : (
-                    <View style={{ marginTop: 12 }}>
-                      {tkList.map((v) => (
-                        <TouchableOpacity key={v.id} style={styles.tkRow} onPress={() => setTkPick({ ...tkPick, [v.id]: !tkPick[v.id] })}>
-                          {v.cover ? <Image source={{ uri: v.cover }} style={styles.tkCover} /> : <View style={styles.tkCover} />}
-                          <Text style={[styles.mixTitle, { flex: 1 }]} numberOfLines={2}>{plainText(v.title) || 'Untitled TikTok'}</Text>
-                          <Ionicons name={tkPick[v.id] ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={tkPick[v.id] ? C.primaryLight : C.textMuted} />
-                        </TouchableOpacity>
-                      ))}
-                      <TouchableOpacity style={[styles.btn, { alignItems: 'center', marginTop: 8 }]} onPress={importPicked}>
-                        <Text style={styles.btnText}>Use selected</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )) : null}
-                </View>
-              ) : null}
               <TextInput
                 style={[styles.input, { minHeight: 140, textAlignVertical: 'top', marginTop: 16 }]}
                 value={tkText} onChangeText={setTkText} editable={!tkBusy} multiline autoCapitalize="none" autoCorrect={false}
-                placeholder="https://www.tiktok.com/@you/video/..." placeholderTextColor={C.placeholder}
+                placeholder="https://..." placeholderTextColor={C.placeholder}
               />
               <View style={styles.rightsRow}>
                 <Switch value={tkRights} onValueChange={setTkRights} disabled={tkBusy} trackColor={{ true: C.primary, false: C.border }} />
-                <Text style={styles.rightsText}>These TikToks are mine</Text>
+                <Text style={styles.rightsText}>These videos are mine</Text>
               </View>
               {tkMsg ? <Text style={styles.errorText}>{tkMsg}</Text> : null}
-              <TouchableOpacity style={[styles.btn, { marginTop: 20, alignItems: 'center' }, tkBusy && { opacity: 0.6 }]} onPress={importTikTok} disabled={tkBusy}>
+              <TouchableOpacity style={[styles.btn, { marginTop: 20, alignItems: 'center' }, tkBusy && { opacity: 0.6 }]} onPress={importFromLink} disabled={tkBusy}>
                 {tkBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Import videos</Text>}
               </TouchableOpacity>
             </ScrollView>
@@ -476,8 +412,6 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, paddingVertical: 12, alignItems: 'center', gap: 4 },
   statN: { color: C.textPrimary, fontSize: 20, fontWeight: '700' },
   statL: { color: C.textSecondary, fontSize: 12 },
-  tkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 },
-  tkCover: { width: 44, height: 56, borderRadius: 8, backgroundColor: C.primaryMuted },
   tile: { backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
   art: { backgroundColor: C.primaryMuted, alignItems: 'center', justifyContent: 'center' },
   badgeTL: { position: 'absolute', top: 8, left: 8, gap: 4 },

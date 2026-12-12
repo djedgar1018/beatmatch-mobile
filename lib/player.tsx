@@ -9,11 +9,10 @@ export interface FeedItem {
   title: string;
   description?: string | null;
   genre?: string | null;
-  mediaType: 'audio' | 'video' | 'tiktok';
+  mediaType: 'audio' | 'video';
   thumbnailUrl?: string | null;
   videoStreamUrl?: string;
   previewStreamUrl?: string;
-  embedUrl?: string | null;
   sourceUrl?: string | null;
   shareUrl?: string;
   tracklist?: TrackMark[];

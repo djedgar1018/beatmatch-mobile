@@ -15,7 +15,7 @@ export default function MixDeepLink() {
   const [err, setErr] = useState('');
   useEffect(() => {
     apiFetch<FeedItem>(`/api/mixes/item/${id}`, { authRequired: false })
-      .then((m) => { setItem(m); p.load(m, { autoplay: m.mediaType !== 'tiktok' }); })
+      .then((m) => { setItem(m); p.load(m); })
       .catch(() => setErr('This mix is not available. It may have been unpublished.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);

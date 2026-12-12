@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, ActivityIndicat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { WebView } from 'react-native-webview';
 import { Colors } from '../constants/colors';
 import { BASE_URL, apiFetch } from '../lib/api';
 import { plainText } from '../lib/text';
@@ -12,21 +11,20 @@ export interface VideoMix {
   id: string;
   title: string;
   description?: string | null;
-  mediaType: 'video' | 'tiktok';
+  mediaType: 'video';
   thumbnailUrl?: string | null;
   videoStreamUrl?: string;
-  embedUrl?: string | null;
   sourceUrl?: string | null;
   isPublished?: boolean;
 }
 
 const abs = (u?: string | null) => (!u ? undefined : u.startsWith('http') ? u : `${BASE_URL}${u}`);
 
-/** Showcase videos (uploaded mp4/mov and TikTok links) from a DJ's mix list. */
+/** Showcase videos (uploaded or imported mp4/mov) from a DJ's mix list. */
 export async function fetchVideoMixes(path: string, authRequired: boolean): Promise<VideoMix[]> {
   const res = await apiFetch<any>(path, authRequired ? {} : { authRequired: false, includeAuthToken: false });
   const list: any[] = Array.isArray(res) ? res : Array.isArray(res?.mixes) ? res.mixes : [];
-  return list.filter((m) => m.mediaType === 'video' || m.mediaType === 'tiktok');
+  return list.filter((m) => m.mediaType === 'video');
 }
 
 export function MixVideoTile({ mix, onPress, size }: { mix: VideoMix; onPress: () => void; size: number }) {
@@ -40,13 +38,10 @@ export function MixVideoTile({ mix, onPress, size }: { mix: VideoMix; onPress: (
           <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />
         ) : (
           <View style={[StyleSheet.absoluteFill, styles.thumbEmpty]}>
-            <Ionicons name={mix.mediaType === 'tiktok' ? 'logo-tiktok' : 'videocam-outline'} size={28} color={Colors.textMuted} />
+            <Ionicons name="videocam-outline" size={28} color={Colors.textMuted} />
           </View>
         )}
         <View style={styles.play}><Ionicons name="play" size={18} color="#fff" /></View>
-        {mix.mediaType === 'tiktok' ? (
-          <View style={styles.badge}><Ionicons name="logo-tiktok" size={12} color="#fff" /></View>
-        ) : null}
       </View>
       <Text style={styles.tileTitle} numberOfLines={2}>{plainText(mix.title)}</Text>
     </TouchableOpacity>
@@ -58,29 +53,9 @@ function NativePlayer({ uri }: { uri: string }) {
   return <VideoView player={player} style={styles.media} contentFit="contain" nativeControls fullscreenOptions={{ enable: true }} allowsVideoFrameAnalysis={false} />;
 }
 
-function EmbedPlayer({ uri }: { uri: string }) {
-  const [loading, setLoading] = useState(true);
-  return (
-    <View style={styles.media}>
-      <WebView
-        source={{ uri }}
-        style={{ flex: 1, backgroundColor: '#000' }}
-        allowsInlineMediaPlayback
-        allowsFullscreenVideo
-        mediaPlaybackRequiresUserAction={false}
-        originWhitelist={['https://*.tiktok.com', 'https://*.tiktokcdn.com', 'https://*.tiktokv.com']}
-        onLoadEnd={() => setLoading(false)}
-        onShouldStartLoadWithRequest={(r) => /^https:\/\/([a-z0-9-]+\.)*(tiktok|tiktokcdn|tiktokv|byteoversea|ibytedtos)\.com\//i.test(r.url) || r.url === 'about:blank'}
-      />
-      {loading ? <ActivityIndicator style={StyleSheet.absoluteFill} color={Colors.primaryLight} size="large" /> : null}
-    </View>
-  );
-}
-
 export function MixVideoPlayer({ mix, onClose }: { mix: VideoMix | null; onClose: () => void }) {
   if (!mix) return null;
   const stream = abs(mix.videoStreamUrl);
-  const embed = mix.embedUrl || undefined;
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.root}>
@@ -92,7 +67,6 @@ export function MixVideoPlayer({ mix, onClose }: { mix: VideoMix | null; onClose
             </TouchableOpacity>
           </View>
           {mix.mediaType === 'video' && stream ? <NativePlayer uri={stream} />
-            : mix.mediaType === 'tiktok' && embed ? <EmbedPlayer uri={embed} />
             : (
               <View style={styles.media}>
                 <Text style={styles.err}>This video is not available right now.</Text>

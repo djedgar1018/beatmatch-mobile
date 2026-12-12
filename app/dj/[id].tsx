@@ -247,7 +247,7 @@ export default function DJDetailScreen() {
               <View style={styles.setsGrid}>
                 {sets.slice(0, 6).map((m) => {
                   const th = m.thumbnailUrl ? (m.thumbnailUrl.startsWith('http') ? m.thumbnailUrl : `${BASE_URL}${m.thumbnailUrl}`) : null;
-                  const icon = m.mediaType === 'tiktok' ? 'logo-tiktok' : m.mediaType === 'video' ? 'videocam' : 'musical-notes';
+                  const icon = m.mediaType === 'video' ? 'videocam' : 'musical-notes';
                   return (
                     <TouchableOpacity key={m.id} style={{ width: setW }} activeOpacity={0.85}
                       onPress={() => router.push(`/mix/${m.id}` as never)} accessibilityLabel={`Open ${plainText(m.title)}`}>

@@ -6,7 +6,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VideoView } from 'expo-video';
-import { WebView } from 'react-native-webview';
 import { router, useIsFocused } from 'expo-router';
 import { Colors } from '../../constants/colors';
 import { BASE_URL, apiFetch } from '../../lib/api';
@@ -93,18 +92,13 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
   };
 
   const share = () => Share.share({ message: `${title} by ${item.dj?.name || 'a DJ'} on Mix Match\n${BASE_URL}/m/${item.id}`, url: `${BASE_URL}/m/${item.id}` }).catch(() => {});
-  const tap = () => { if (item.mediaType !== 'tiktok') { if (isCur) p.toggle(); else p.load(item); } };
+  const tap = () => { if (isCur) p.toggle(); else p.load(item); };
   const tags = (item.genre || '').split(/[,/]/).map((g) => plainText(g)).filter(Boolean).slice(0, 3);
 
   return (
     <View style={[styles.card, { height }]}>
       <View style={StyleSheet.absoluteFill}>
-        {item.mediaType === 'tiktok' && active && item.embedUrl ? (
-          <WebView source={{ uri: item.embedUrl }} style={{ flex: 1, backgroundColor: '#000' }} allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            originWhitelist={['https://*.tiktok.com', 'https://*.tiktokcdn.com', 'https://*.tiktokv.com']}
-            onShouldStartLoadWithRequest={(r) => /^https:\/\/([a-z0-9-]+\.)*(tiktok|tiktokcdn|tiktokv|byteoversea|ibytedtos)\.com\//i.test(r.url) || r.url === 'about:blank'} />
-        ) : showVideo ? (
+        {showVideo ? (
           <VideoView player={p.player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} allowsVideoFrameAnalysis={false} />
         ) : (
           <View style={[StyleSheet.absoluteFill, styles.art]}>
@@ -113,11 +107,11 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
           </View>
         )}
       </View>
-      {item.mediaType !== 'tiktok' ? (
+      <>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={tap} accessibilityLabel={isCur && p.playing ? 'Pause' : 'Play'}>
           {!(isCur && p.playing) ? <View style={styles.centerPlay}><Ionicons name="play" size={32} color="#fff" /></View> : null}
         </TouchableOpacity>
-      ) : null}
+      </>
       <View style={styles.scrim} pointerEvents="none" />
 
       <View style={styles.railCol}>
@@ -147,7 +141,7 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
           <Text style={styles.plays}>{item.playCount || 0} plays</Text>
         </View>
         {item.mediaType === 'audio' ? <Text style={styles.note}>Preview. Buy the full mix on the DJ profile.</Text> : null}
-        {(item.tracklist?.length ?? 0) > 0 && item.mediaType !== 'tiktok' ? (
+        {(item.tracklist?.length ?? 0) > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginTop: 8 }}>
             {item.tracklist!.map((t, i) => (
               <TouchableOpacity key={i} style={styles.track} hitSlop={{ top: 6, bottom: 6 }}
@@ -158,11 +152,11 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
             ))}
           </ScrollView>
         ) : null}
-        {item.mediaType !== 'tiktok' ? (
+        <>
           <View style={{ marginTop: 12 }}>
             <ScrubBar id={item.id} position={isCur ? p.position : 0} duration={isCur ? p.duration : 0} onSeek={(s) => { if (!isCur) p.load(item); p.seek(s); }} />
           </View>
-        ) : null}
+        </>
       </View>
     </View>
   );
@@ -204,7 +198,6 @@ export default function FeedScreen() {
   const active = items.find((i) => i.id === activeId) || null;
   useEffect(() => {
     if (!focused || !active) return;
-    if (active.mediaType === 'tiktok') { p.pause(); return; }
     if (p.current?.id !== active.id) p.load(active);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, focused]);

@@ -9,7 +9,7 @@ import { absUrl, usePlayer } from '../lib/player';
 export function MiniPlayer({ bottom }: { bottom: number }) {
   const p = usePlayer();
   const m = p.current;
-  if (!m || m.mediaType === 'tiktok') return null;
+  if (!m) return null;
   const thumb = absUrl(m.thumbnailUrl);
   const pct = p.duration > 0 ? Math.min(1, p.position / p.duration) : 0;
   return (
