@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Colors } from '../constants/colors';
+import { plainText } from '../lib/text';
 import { Ionicons } from '@expo/vector-icons';
 
 const C = Colors;
@@ -25,7 +26,7 @@ export default function MixesScreen() {
   
   const { data: mixes = [], isLoading } = useQuery<Mix[]>({
     queryKey: ['mixes', djId],
-    queryFn: async () => { const r = await fetch(`https://beat-match-production.up.railway.app/api/mixes/dj/${djId}`,{credentials:'include'}); return r.json(); },
+    queryFn: async () => { const r = await fetch(`https://beat-match-production.up.railway.app/api/mixes/dj/${djId}`,{credentials:'include'}); const j = await r.json(); return (Array.isArray(j) ? j : []).filter((m: any) => !m.mediaType || m.mediaType === 'audio').map((m: any) => ({ ...m, title: plainText(m.title), genre: m.genre ? plainText(m.genre) : m.genre, description: m.description ? plainText(m.description) : m.description })); },
     enabled: !!djId,
   });
 

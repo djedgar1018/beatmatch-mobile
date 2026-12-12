@@ -91,7 +91,7 @@ export default function MoreScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
         {/* Brand Header */}
         <View style={s.brandHeader}>
           <View style={s.brandIcon}>

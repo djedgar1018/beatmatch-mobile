@@ -122,7 +122,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
         {/* Hero */}
         <View style={s.hero}>
           <TouchableOpacity activeOpacity={0.8} onPress={() => editPhoto(!!profile.profileImageUrl)} disabled={uploading} style={s.avatarBtn} accessibilityLabel="Change profile photo">

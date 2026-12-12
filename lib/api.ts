@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { plainText } from './text';
 import { normalizeBookingsResponse, type BookingsResponse } from './bookings-contract';
 
 export const BASE_URL = 'https://beat-match-production.up.railway.app';
@@ -15,6 +16,20 @@ type ApiFetchOptions = RequestInit & {
   /** Set false for public endpoints to avoid stale tokens breaking guest browsing. */
   includeAuthToken?: boolean;
 };
+
+const MARKUP = /<\/?[a-z][^>]*>|&(?:[a-z]+|#\d+|#x[0-9a-f]+);/i;
+
+/** Server text can carry HTML tags or entities (&amp;, <b>). Decode every such string before it reaches a screen. */
+function cleanDisplayText(v: any): any {
+  if (typeof v === 'string') return !/^https?:\/\//i.test(v) && MARKUP.test(v) ? plainText(v) : v;
+  if (Array.isArray(v)) return v.map(cleanDisplayText);
+  if (v && typeof v === 'object') {
+    const out: any = {};
+    for (const k of Object.keys(v)) out[k] = cleanDisplayText(v[k]);
+    return out;
+  }
+  return v;
+}
 
 export async function apiFetch<T>(
   path: string,
@@ -58,7 +73,7 @@ export async function apiFetch<T>(
   }
 
   const text = await res.text();
-  return text ? JSON.parse(text) : ({} as T);
+  return text ? (cleanDisplayText(JSON.parse(text)) as T) : ({} as T);
 }
 
 // ---------------------------------------------------------------------------

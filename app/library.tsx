@@ -7,10 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as VideoThumbnails from 'expo-video-thumbnails';
+import { Image } from 'react-native';
 import { Colors } from '../constants/colors';
-import { apiFetch } from '../lib/api';
+import { apiFetch, BASE_URL } from '../lib/api';
 import { getStoredAuthUser } from '../lib/auth';
-import { MAX_MIX_BYTES, oversizeMessage, uploadMixChunked } from '../lib/mixUpload';
+import { getUploadConfig, oversizeMessage, uploadMix, uploadThumbnail, formatLimit, type UploadConfig, type MixKind } from '../lib/mixUpload';
+import { plainText } from '../lib/text';
+import { MixVideoPlayer, type VideoMix } from '../components/MixVideo';
 
 const C = Colors;
 
@@ -21,9 +25,13 @@ interface MyMix {
   price?: number | string;
   isPublished?: boolean;
   isActive?: boolean;
+  mediaType?: 'audio' | 'video' | 'tiktok';
+  thumbnailUrl?: string | null;
+  videoStreamUrl?: string;
+  embedUrl?: string | null;
 }
 
-type Picked = { uri: string; name: string; size: number };
+type Picked = { uri: string; name: string; size: number; mime?: string; kind: MixKind };
 
 export default function LibraryScreen() {
   const [isDJ, setIsDJ] = useState(false);
@@ -41,6 +49,13 @@ export default function LibraryScreen() {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
   const [formError, setFormError] = useState('');
+  const [cfg, setCfg] = useState<UploadConfig>({ r2: false, maxBytes: 100 * 1024 * 1024 });
+  const [playing, setPlaying] = useState<VideoMix | null>(null);
+  const [tkOpen, setTkOpen] = useState(false);
+  const [tkText, setTkText] = useState('');
+  const [tkRights, setTkRights] = useState(false);
+  const [tkBusy, setTkBusy] = useState(false);
+  const [tkMsg, setTkMsg] = useState('');
 
   const load = useCallback(async () => {
     setLoadError('');
@@ -63,7 +78,9 @@ export default function LibraryScreen() {
 
   const pickFile = async () => {
     setFormError('');
-    const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true, multiple: false });
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ['audio/*', 'video/mp4', 'video/quicktime', 'video/x-m4v'], copyToCacheDirectory: true, multiple: false,
+    });
     if (res.canceled || !res.assets?.[0]) return;
     const a = res.assets[0];
     let size = a.size ?? 0;
@@ -71,13 +88,21 @@ export default function LibraryScreen() {
       const info: any = await FileSystem.getInfoAsync(a.uri);
       size = info?.size ?? 0;
     }
-    if (size > MAX_MIX_BYTES) {
+    const kind: MixKind = (a.mimeType || '').startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(a.name) ? 'video' : 'audio';
+    // Only block when we know the size is over the limit. Unknown size goes through and the server decides.
+    if (size > cfg.maxBytes) {
       setFile(null);
-      setFormError(oversizeMessage(size));
+      setFormError(oversizeMessage(size, cfg, kind));
       return;
     }
-    setFile({ uri: a.uri, name: a.name, size });
-    if (!title) setTitle(a.name.replace(/\.[^.]+$/, ''));
+    setFile({ uri: a.uri, name: a.name, size, mime: a.mimeType, kind });
+    if (!title) setTitle(plainText(a.name.replace(/\.[^.]+$/, '')));
+  };
+
+  const openUpload = () => {
+    resetForm();
+    setOpen(true);
+    getUploadConfig().then(setCfg);
   };
 
   const resetForm = () => {
@@ -87,31 +112,71 @@ export default function LibraryScreen() {
 
   const submit = async () => {
     setFormError('');
-    const dollars = parseFloat(price);
-    if (!file) return setFormError('Choose an audio file first.');
+    if (!file) return setFormError('Choose an audio or video file first.');
+    const isVideo = file.kind === 'video';
+    const dollars = price.trim() === '' ? 0 : parseFloat(price);
     if (!title.trim()) return setFormError('Add a title for your mix.');
-    if (!genre.trim()) return setFormError('Add a genre.');
-    if (!isFinite(dollars) || dollars < 0.99) return setFormError('Enter a price of at least $0.99, like 9.99.');
+    if (!isVideo && !genre.trim()) return setFormError('Add a genre.');
+    if (!isVideo && (!isFinite(dollars) || dollars < 0.99)) return setFormError('Enter a price of at least $0.99, like 9.99.');
+    if (isVideo && (!isFinite(dollars) || (dollars !== 0 && dollars < 0.99))) return setFormError('Leave the price blank for a free showcase video, or enter $0.99 or more.');
     if (!rights) return setFormError('You need to confirm you own the rights to this mix.');
     setBusy(true);
     try {
       setStatus('Uploading...');
       setProgress(0);
-      const fileUrl = await uploadMixChunked(file.uri, file.size, setProgress);
+      const size = file.size || (await FileSystem.getInfoAsync(file.uri) as any)?.size || 0;
+      const fileUrl = await uploadMix(file.uri, size, file.name, file.mime, file.kind, cfg, setProgress);
+      let thumbnailUrl: string | null = null;
+      if (isVideo) {
+        setStatus('Creating thumbnail...');
+        try {
+          const t = await VideoThumbnails.getThumbnailAsync(file.uri, { time: 1000, quality: 0.7 });
+          thumbnailUrl = await uploadThumbnail(t.uri);
+        } catch (_) { /* the mix still saves without a poster */ }
+      }
       setStatus('Saving mix...');
       await apiFetch('/api/mixes', {
         method: 'POST',
-        body: JSON.stringify({ title: title.trim(), genre: genre.trim(), price: dollars, fileUrl, rightsConfirmed: true }),
+        body: JSON.stringify({
+          title: title.trim(), genre: genre.trim() || undefined, price: dollars, fileUrl,
+          mediaType: file.kind, ...(thumbnailUrl ? { thumbnailUrl } : {}), rightsConfirmed: true,
+        }),
       });
       setOpen(false);
       resetForm();
       await load();
-      Alert.alert('Mix listed', 'Your mix is now in your library.');
+      Alert.alert(isVideo ? 'Video added' : 'Mix listed', isVideo ? 'Your video is on your profile.' : 'Your mix is now in your library.');
     } catch (e: any) {
       setFormError(e?.message === 'Unauthorized' ? 'Your session expired. Please sign in again.' : (e?.message || 'Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
       setStatus('');
+    }
+  };
+
+  const importTikTok = async () => {
+    setTkMsg('');
+    const urls = tkText.split(/\s+/).map((u) => u.trim()).filter(Boolean);
+    if (urls.length === 0) return setTkMsg('Paste at least one TikTok video link.');
+    if (!tkRights) return setTkMsg('Confirm these TikToks are yours.');
+    setTkBusy(true);
+    try {
+      const res = await apiFetch<{ results: { url: string; status: string; message?: string }[]; added: number }>(
+        '/api/mixes/tiktok/import', { method: 'POST', body: JSON.stringify({ urls, rightsConfirmed: true }) });
+      const bad = res.results.filter((r) => r.status === 'error');
+      const dup = res.results.filter((r) => r.status === 'duplicate').length;
+      await load();
+      if (bad.length === 0) {
+        setTkOpen(false); setTkText(''); setTkRights(false);
+        Alert.alert('TikTok imported', `${res.added} added${dup ? `, ${dup} already in your library` : ''}.`);
+      } else {
+        setTkText(bad.map((b) => b.url).join('\n'));
+        setTkMsg(`${res.added} added. ${bad.length} could not be imported: ${bad[0].message || 'unknown error'}`);
+      }
+    } catch (e: any) {
+      setTkMsg(e?.message === 'Unauthorized' ? 'Your session expired. Please sign in again.' : (e?.message || 'Import failed. Please try again.'));
+    } finally {
+      setTkBusy(false);
     }
   };
 
@@ -141,13 +206,19 @@ export default function LibraryScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>My Mix Library</Text>
-        {isDJ && (
-          <TouchableOpacity style={styles.uploadBtn} onPress={() => { resetForm(); setOpen(true); }}>
+      </View>
+      {isDJ && (
+        <View style={styles.actionRow}>
+          <TouchableOpacity style={[styles.uploadBtn, { flex: 1 }]} onPress={openUpload}>
             <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
             <Text style={styles.uploadBtnText}>Upload Mix</Text>
           </TouchableOpacity>
-        )}
-      </View>
+          <TouchableOpacity style={[styles.outlineBtn, { flex: 1 }]} onPress={() => { setTkMsg(''); setTkOpen(true); }}>
+            <Ionicons name="logo-tiktok" size={18} color={C.primaryLight} />
+            <Text style={styles.outlineBtnText}>Import TikTok</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {loadError ? <Text style={styles.errorText}>{loadError}</Text> : null}
       {loading ? (
         <ActivityIndicator color={C.primary} size="large" style={{ marginTop: 40 }} />
@@ -157,16 +228,30 @@ export default function LibraryScreen() {
           keyExtractor={(m) => String(m.id)}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24 }}
           ListEmptyComponent={renderEmpty}
-          renderItem={({ item }) => (
-            <View style={styles.mixRow}>
-              <View style={styles.mixIcon}><Ionicons name="musical-notes" size={20} color={C.primaryLight} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.mixTitle} numberOfLines={1}>{item.title}</Text>
-                <Text style={styles.mixMeta}>{item.genre || 'No genre'}</Text>
-              </View>
-              <Text style={styles.mixPrice}>${(Number(item.price ?? 0) / 100).toFixed(2)}</Text>
-            </View>
-          )}
+          renderItem={({ item }) => {
+            const isMedia = item.mediaType === 'video' || item.mediaType === 'tiktok';
+            const thumb = item.thumbnailUrl ? (item.thumbnailUrl.startsWith('http') ? item.thumbnailUrl : `${BASE_URL}${item.thumbnailUrl}`) : null;
+            const body = (
+              <>
+                <View style={styles.mixIcon}>
+                  {isMedia && thumb ? <Image source={{ uri: thumb }} style={styles.mixThumb} /> : (
+                    <Ionicons name={item.mediaType === 'tiktok' ? 'logo-tiktok' : isMedia ? 'videocam' : 'musical-notes'} size={20} color={C.primaryLight} />
+                  )}
+                  {isMedia ? <View style={styles.mixPlay}><Ionicons name="play" size={10} color="#fff" /></View> : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.mixTitle} numberOfLines={1}>{plainText(item.title)}</Text>
+                  <Text style={styles.mixMeta}>{item.mediaType === 'tiktok' ? 'TikTok' : item.mediaType === 'video' ? 'Video' : (item.genre ? plainText(item.genre) : 'No genre')}</Text>
+                </View>
+                {isMedia ? <Ionicons name="chevron-forward" size={18} color={C.textMuted} /> : (
+                  <Text style={styles.mixPrice}>${(Number(item.price ?? 0) / 100).toFixed(2)}</Text>
+                )}
+              </>
+            );
+            return isMedia ? (
+              <TouchableOpacity style={styles.mixRow} activeOpacity={0.8} onPress={() => setPlaying(item as VideoMix)}>{body}</TouchableOpacity>
+            ) : <View style={styles.mixRow}>{body}</View>;
+          }}
         />
       )}
 
@@ -181,16 +266,16 @@ export default function LibraryScreen() {
             </View>
             <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 0 }} keyboardShouldPersistTaps="handled">
               <TouchableOpacity style={styles.picker} onPress={pickFile} disabled={busy}>
-                <Ionicons name={file ? 'musical-note' : 'folder-open-outline'} size={22} color={C.primaryLight} />
+                <Ionicons name={file ? (file.kind === 'video' ? 'videocam' : 'musical-note') : 'folder-open-outline'} size={22} color={C.primaryLight} />
                 <Text style={styles.pickerText} numberOfLines={1}>
-                  {file ? `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)` : 'Choose audio file'}
+                  {file ? `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)` : `Choose audio or video (up to ${formatLimit(cfg.maxBytes)})`}
                 </Text>
               </TouchableOpacity>
               <Text style={styles.label}>Title</Text>
               <TextInput style={styles.input} value={title} onChangeText={setTitle} editable={!busy} placeholder="Mix title" placeholderTextColor={C.placeholder} />
-              <Text style={styles.label}>Genre</Text>
+              <Text style={styles.label}>{file?.kind === 'video' ? 'Genre (optional)' : 'Genre'}</Text>
               <TextInput style={styles.input} value={genre} onChangeText={setGenre} editable={!busy} placeholder="House, Hip Hop, ..." placeholderTextColor={C.placeholder} />
-              <Text style={styles.label}>Price (USD)</Text>
+              <Text style={styles.label}>{file?.kind === 'video' ? 'Price (USD, leave blank for free)' : 'Price (USD)'}</Text>
               <TextInput style={styles.input} value={price} onChangeText={setPrice} editable={!busy} keyboardType="decimal-pad" placeholder="9.99" placeholderTextColor={C.placeholder} />
               <View style={styles.rightsRow}>
                 <Switch value={rights} onValueChange={setRights} disabled={busy} trackColor={{ true: C.primary, false: C.border }} />
@@ -210,6 +295,40 @@ export default function LibraryScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
+
+      <Modal visible={tkOpen} animationType="slide" onRequestClose={() => !tkBusy && setTkOpen(false)}>
+        <SafeAreaView style={styles.container}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <View style={styles.headerRow}>
+              <Text style={styles.title}>Import TikTok</Text>
+              <TouchableOpacity disabled={tkBusy} onPress={() => setTkOpen(false)} hitSlop={10} accessibilityLabel="Close">
+                <Ionicons name="close" size={26} color={C.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 0 }} keyboardShouldPersistTaps="handled">
+              <Text style={styles.helpText}>
+                Open a video in TikTok, tap Share, Copy link, then paste it here. Add one link per line, up to 20.
+                Videos play through TikTok and are not copied into Mix-Match.
+              </Text>
+              <TextInput
+                style={[styles.input, { minHeight: 140, textAlignVertical: 'top', marginTop: 16 }]}
+                value={tkText} onChangeText={setTkText} editable={!tkBusy} multiline autoCapitalize="none" autoCorrect={false}
+                placeholder="https://www.tiktok.com/@you/video/..." placeholderTextColor={C.placeholder}
+              />
+              <View style={styles.rightsRow}>
+                <Switch value={tkRights} onValueChange={setTkRights} disabled={tkBusy} trackColor={{ true: C.primary, false: C.border }} />
+                <Text style={styles.rightsText}>These TikToks are mine</Text>
+              </View>
+              {tkMsg ? <Text style={styles.errorText}>{tkMsg}</Text> : null}
+              <TouchableOpacity style={[styles.btn, { marginTop: 20, alignItems: 'center' }, tkBusy && { opacity: 0.6 }]} onPress={importTikTok} disabled={tkBusy}>
+                {tkBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Import videos</Text>}
+              </TouchableOpacity>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
+
+      <MixVideoPlayer mix={playing} onClose={() => setPlaying(null)} />
     </SafeAreaView>
   );
 }
@@ -218,7 +337,13 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 },
   title: { fontSize: 28, fontWeight: '700', color: C.textPrimary, padding: 20 },
-  uploadBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  actionRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginBottom: 16 },
+  outlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: C.primaryLight, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
+  outlineBtnText: { color: C.primaryLight, fontWeight: '600', fontSize: 14 },
+  helpText: { color: C.textSecondary, fontSize: 14, lineHeight: 20 },
+  mixThumb: { width: 40, height: 40, borderRadius: 10 },
+  mixPlay: { position: 'absolute', right: 2, bottom: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
+  uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: C.primary, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
   uploadBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyTitle: { fontSize: 20, fontWeight: '700', color: C.textPrimary, marginBottom: 8 },
@@ -226,7 +351,7 @@ const styles = StyleSheet.create({
   btn: { backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
   btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   mixRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, padding: 12, marginBottom: 10 },
-  mixIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: C.primaryMuted, alignItems: 'center', justifyContent: 'center' },
+  mixIcon: { width: 40, height: 40, borderRadius: 10, overflow: 'hidden', backgroundColor: C.primaryMuted, alignItems: 'center', justifyContent: 'center' },
   mixTitle: { color: C.textPrimary, fontSize: 16, fontWeight: '600' },
   mixMeta: { color: C.textSecondary, fontSize: 13, marginTop: 2 },
   mixPrice: { color: C.success, fontSize: 15, fontWeight: '700' },

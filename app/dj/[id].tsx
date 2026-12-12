@@ -19,6 +19,9 @@ import { Colors } from '../../constants/colors';
 import { useDJ, useUserMedia, type MediaPost } from '../../lib/api';
 import { isSignedIn } from '../../lib/auth';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { VideoMixStrip, fetchVideoMixes } from '../../components/MixVideo';
+import { plainText } from '../../lib/text';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const GRID_GAP = 8;
@@ -38,7 +41,7 @@ function MediaTile({ post, onPress }: { post: MediaPost; onPress: () => void }) 
       )}
       {post.mediaType === 'video' && (
         <View style={styles.mediaTilePlayBadge}>
-          <Text style={{ color: '#fff', fontSize: 12 }}>▶</Text>
+          <Ionicons name="play" size={12} color="#fff" />
         </View>
       )}
     </TouchableOpacity>
@@ -121,6 +124,11 @@ export default function DJDetailScreen() {
   const { data: dj, isLoading, isError } = useDJ(userId);
   const { data: mediaPosts } = useUserMedia(userId);
   const [activePost, setActivePost] = useState<MediaPost | null>(null);
+  const { data: videoMixes } = useQuery({
+    queryKey: ['mix-videos', userId],
+    queryFn: () => fetchVideoMixes(`/api/mixes/dj/${userId}`, false),
+    enabled: !!userId,
+  });
 
   const initials = dj
     ? (dj.stageName || 'DJ')
@@ -163,7 +171,7 @@ export default function DJDetailScreen() {
             />
             <SafeAreaView edges={['top']} style={styles.heroSafe}>
               <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-                <Text style={styles.backIcon}>‹</Text>
+                <Ionicons name="chevron-back" size={24} color="#fff" />
               </TouchableOpacity>
             </SafeAreaView>
             <View style={styles.heroContent}>
@@ -239,9 +247,16 @@ export default function DJDetailScreen() {
                 <Text style={styles.portfolioTitle}>Browse {dj.stageName || 'DJ'}'s Mixes</Text>
                 <Text style={styles.portfolioSub}>Preview & purchase full DJ sets</Text>
               </View>
-              <Text style={styles.portfolioChevron}>›</Text>
+              <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
+
+          {videoMixes && videoMixes.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Video Mixes</Text>
+              <VideoMixStrip items={videoMixes} />
+            </View>
+          ) : null}
 
           {/* Video/photo portfolio — real posts from this DJ, viewed in-app */}
           <View style={styles.section}>
