@@ -38,11 +38,14 @@ function makeUploadId(): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function writeChunk(fileUri: string, chunkUri: string, start: number, length: number) {
+/** Copies one slice of the source into chunkUri. Returns false when the slice is empty (end of file). */
+async function writeChunk(fileUri: string, chunkUri: string, start: number, length: number): Promise<boolean> {
   const b64 = await FileSystem.readAsStringAsync(fileUri, {
     encoding: FileSystem.EncodingType.Base64, position: start, length,
   });
+  if (!b64) return false;
   await FileSystem.writeAsStringAsync(chunkUri, b64, { encoding: FileSystem.EncodingType.Base64 });
+  return true;
 }
 
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -56,6 +59,7 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function cloudinaryChunked(fileUri: string, total: number, onProgress: (pct: number) => void): Promise<string> {
+  if (!total) throw new Error('Could not read the file size. Pick the file again from the Files app.');
   const uploadId = makeUploadId();
   const chunkUri = `${FileSystem.cacheDirectory}mix-chunk-${uploadId}.bin`;
   let last: any = null;
@@ -91,19 +95,22 @@ async function cloudinaryChunked(fileUri: string, total: number, onProgress: (pc
 
 async function r2Multipart(
   fileUri: string, total: number, name: string, contentType: string, kind: MixKind,
-  onProgress: (pct: number) => void,
+  maxBytes: number, onProgress: (pct: number) => void,
 ): Promise<string> {
   const start = await apiFetch<{ key: string; uploadId: string; partSize: number; urls: string[] }>(
     '/api/mixes/r2/start',
-    { method: 'POST', body: JSON.stringify({ filename: name, contentType, size: total, kind }) },
+    // Unknown size: ask for the most parts the server allows and stop at end of file.
+    { method: 'POST', body: JSON.stringify({ filename: name, contentType, size: total || maxBytes, kind }) },
   );
   const chunkUri = `${FileSystem.cacheDirectory}mix-part-${makeUploadId()}.bin`;
   const parts: { partNumber: number; etag: string }[] = [];
   try {
     for (let i = 0; i < start.urls.length; i++) {
       const from = i * start.partSize;
-      const len = Math.min(start.partSize, total - from);
-      await writeChunk(fileUri, chunkUri, from, len);
+      const len = total ? Math.min(start.partSize, total - from) : start.partSize;
+      if (len <= 0) break;
+      const had = await writeChunk(fileUri, chunkUri, from, len);
+      if (!had) break;
       const etag = await withRetry(async () => {
         const r = await FileSystem.uploadAsync(start.urls[i], chunkUri, {
           httpMethod: 'PUT', uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
@@ -116,8 +123,9 @@ async function r2Multipart(
         return v;
       });
       parts.push({ partNumber: i + 1, etag });
-      onProgress(Math.min(99, Math.round(((from + len) / total) * 100)));
+      onProgress(total ? Math.min(99, Math.round(((from + len) / total) * 100)) : Math.min(95, 5 + i * 5));
     }
+    if (parts.length === 0) throw new Error('That file looks empty. Pick another file.');
     const done = await apiFetch<{ ref: string }>('/api/mixes/r2/complete', {
       method: 'POST', body: JSON.stringify({ key: start.key, uploadId: start.uploadId, parts }),
     });
@@ -139,10 +147,15 @@ export async function uploadMix(
   fileUri: string, total: number, name: string, mimeType: string | undefined, kind: MixKind,
   cfg: UploadConfig, onProgress: (pct: number) => void,
 ): Promise<string> {
-  if (total > cfg.maxBytes) throw new Error(oversizeMessage(total, cfg, kind));
+  // Trust the file on disk over the picker's reported size (pickers misreport, often as 0).
+  try {
+    const onDisk = ((await FileSystem.getInfoAsync(fileUri)) as any)?.size;
+    if (onDisk > 0) total = onDisk;
+  } catch (_) { /* keep the reported size */ }
+  if (total && total > cfg.maxBytes) throw new Error(oversizeMessage(total, cfg, kind));
   onProgress(0);
   const url = cfg.r2
-    ? await r2Multipart(fileUri, total, name, mimeType || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'), kind, onProgress)
+    ? await r2Multipart(fileUri, total, name, mimeType || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'), kind, cfg.maxBytes, onProgress)
     : await cloudinaryChunked(fileUri, total, onProgress);
   onProgress(100);
   return url;
