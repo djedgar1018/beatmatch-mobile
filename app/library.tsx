@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, TextInput, Switch,
+  View, Text, StyleSheet, FlatList, TouchableOpacity, Linking, Modal, TextInput, Switch,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -70,6 +70,9 @@ export default function LibraryScreen() {
   const [tkRights, setTkRights] = useState(false);
   const [tkBusy, setTkBusy] = useState(false);
   const [tkMsg, setTkMsg] = useState('');
+  const [tkApi, setTkApi] = useState<{ enabled: boolean; linked: boolean } | null>(null);
+  const [tkList, setTkList] = useState<{ id: string; title: string; cover?: string; shareUrl: string }[] | null>(null);
+  const [tkPick, setTkPick] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     setLoadError('');
@@ -168,6 +171,37 @@ export default function LibraryScreen() {
     }
   };
 
+  const loadTkStatus = useCallback(() => {
+    apiFetch<{ enabled: boolean; linked: boolean }>('/api/tiktok/status').then(setTkApi).catch(() => setTkApi({ enabled: false, linked: false }));
+  }, []);
+
+  const connectTikTok = async () => {
+    setTkMsg('');
+    try {
+      const r = await apiFetch<{ url: string }>('/api/tiktok/auth-url', { method: 'POST' });
+      await Linking.openURL(r.url);
+    } catch (e: any) { setTkMsg(e?.message || 'Could not start TikTok connect.'); }
+  };
+
+  const listMyTikToks = async () => {
+    setTkMsg(''); setTkBusy(true);
+    try {
+      const r = await apiFetch<{ videos: { id: string; title: string; cover?: string; shareUrl: string }[] }>('/api/tiktok/videos', { method: 'POST', body: JSON.stringify({}) });
+      setTkList(r.videos);
+      setTkPick({});
+    } catch (e: any) { setTkMsg(e?.message || 'Could not load your TikToks.'); }
+    finally { setTkBusy(false); }
+  };
+
+  const importPicked = () => {
+    const urls = (tkList || []).filter((v) => tkPick[v.id]).map((v) => v.shareUrl);
+    if (!urls.length) return setTkMsg('Tap the videos you want to add.');
+    setTkText(urls.join('\n'));
+    setTkRights(true);
+    setTkList(null);
+    setTkMsg('Selected. Confirm below and tap Import videos.');
+  };
+
   const importTikTok = async () => {
     setTkMsg('');
     const urls = tkText.split(/\s+/).map((u) => u.trim()).filter(Boolean);
@@ -230,7 +264,7 @@ export default function LibraryScreen() {
             <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
             <Text style={styles.uploadBtnText}>Upload Mix</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.outlineBtn, { flex: 1 }]} onPress={() => { setTkMsg(''); setTkOpen(true); }}>
+          <TouchableOpacity style={[styles.outlineBtn, { flex: 1 }]} onPress={() => { setTkMsg(''); setTkList(null); setTkOpen(true); loadTkStatus(); }}>
             <Ionicons name="logo-tiktok" size={18} color={C.primaryLight} />
             <Text style={styles.outlineBtnText}>Import TikTok</Text>
           </TouchableOpacity>
@@ -357,6 +391,35 @@ export default function LibraryScreen() {
                 Open a video in TikTok, tap Share, Copy link, then paste it here. Add one link per line, up to 20.
                 Videos play through TikTok and are not copied into Mix-Match.
               </Text>
+              {tkApi?.enabled ? (
+                <View style={{ marginTop: 16 }}>
+                  {tkApi.linked ? (
+                    <TouchableOpacity style={styles.outlineBtn} onPress={listMyTikToks} disabled={tkBusy}>
+                      <Ionicons name="list" size={18} color={C.primaryLight} />
+                      <Text style={styles.outlineBtnText}>Choose from my TikToks</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity style={styles.outlineBtn} onPress={connectTikTok}>
+                      <Ionicons name="link" size={18} color={C.primaryLight} />
+                      <Text style={styles.outlineBtnText}>Connect TikTok account</Text>
+                    </TouchableOpacity>
+                  )}
+                  {tkList ? (tkList.length === 0 ? <Text style={[styles.helpText, { marginTop: 12 }]}>No public videos found on that account. Paste links below instead.</Text> : (
+                    <View style={{ marginTop: 12 }}>
+                      {tkList.map((v) => (
+                        <TouchableOpacity key={v.id} style={styles.tkRow} onPress={() => setTkPick({ ...tkPick, [v.id]: !tkPick[v.id] })}>
+                          {v.cover ? <Image source={{ uri: v.cover }} style={styles.tkCover} /> : <View style={styles.tkCover} />}
+                          <Text style={[styles.mixTitle, { flex: 1 }]} numberOfLines={2}>{plainText(v.title) || 'Untitled TikTok'}</Text>
+                          <Ionicons name={tkPick[v.id] ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={tkPick[v.id] ? C.primaryLight : C.textMuted} />
+                        </TouchableOpacity>
+                      ))}
+                      <TouchableOpacity style={[styles.btn, { alignItems: 'center', marginTop: 8 }]} onPress={importPicked}>
+                        <Text style={styles.btnText}>Use selected</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )) : null}
+                </View>
+              ) : null}
               <TextInput
                 style={[styles.input, { minHeight: 140, textAlignVertical: 'top', marginTop: 16 }]}
                 value={tkText} onChangeText={setTkText} editable={!tkBusy} multiline autoCapitalize="none" autoCorrect={false}
@@ -413,6 +476,8 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, paddingVertical: 12, alignItems: 'center', gap: 4 },
   statN: { color: C.textPrimary, fontSize: 20, fontWeight: '700' },
   statL: { color: C.textSecondary, fontSize: 12 },
+  tkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 },
+  tkCover: { width: 44, height: 56, borderRadius: 8, backgroundColor: C.primaryMuted },
   tile: { backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
   art: { backgroundColor: C.primaryMuted, alignItems: 'center', justifyContent: 'center' },
   badgeTL: { position: 'absolute', top: 8, left: 8, gap: 4 },

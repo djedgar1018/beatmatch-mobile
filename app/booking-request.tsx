@@ -69,7 +69,7 @@ function Confetti() {
   return (
     <View style={styles.confettiContainer}>
       {(['sparkles', 'star', 'musical-notes', 'musical-note', 'headset'] as const).map((e, i) => (
-        <Ionicons key={i} name={e} size={28} color={Colors.primaryLight} style={[styles.confettiEmoji, { top: 40 + i * 60, left: 20 + i * 60 }]} />
+        <Ionicons key={i} name={e} size={28} color={Colors.primaryLight} style={{ position: 'absolute', opacity: 0.6, top: 40 + i * 60, left: 20 + i * 60 }} />
       ))}
     </View>
   );
@@ -164,11 +164,11 @@ export default function BookingRequestScreen() {
       {/* Header */}
       <SafeAreaView edges={['top']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
-            <Ionicons name="close" size={20} color={Colors.textSecondary} />
+          <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn} accessibilityLabel="Close">
+            <Ionicons name="close" size={24} color={Colors.textSecondary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Book DJ</Text>
-          <View style={{ width: 40 }} />
+          <View style={{ width: 44 }} />
         </View>
       </SafeAreaView>
 
@@ -312,9 +312,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: Colors.textPrimary },
   closeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   djAvatarText: { color: '#fff', fontWeight: '700', fontSize: 18 },
-  djLabel: { fontSize: 11, color: Colors.textMuted, fontWeight: '600', textTransform: 'uppercase' },
+  djLabel: { fontSize: 12, color: Colors.textMuted, fontWeight: '600', textTransform: 'uppercase' },
   djName: { fontSize: 17, fontWeight: '700', color: Colors.textPrimary },
   rateChip: {
     marginLeft: 'auto',
@@ -433,7 +433,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   confettiContainer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  confettiEmoji: { position: 'absolute', fontSize: 28, opacity: 0.6 },
   successEmoji: { fontSize: 64 },
   successTitle: { fontSize: 28, fontWeight: '800', color: Colors.textPrimary },
   successSub: {

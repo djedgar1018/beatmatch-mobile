@@ -22,6 +22,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { VideoMixStrip, fetchVideoMixes } from '../../components/MixVideo';
 import { plainText } from '../../lib/text';
+import { BASE_URL, apiFetch } from '../../lib/api';
+import type { FeedItem } from '../../lib/player';
+import { StatusBadge } from '../../components/StatusBadge';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const GRID_GAP = 8;
@@ -130,6 +133,15 @@ export default function DJDetailScreen() {
     enabled: !!userId,
   });
 
+  const { data: allMixes } = useQuery({
+    queryKey: ['dj-sets', userId],
+    queryFn: () => apiFetch<FeedItem[]>(`/api/mixes/dj/${userId}`, { authRequired: false }),
+    enabled: !!userId,
+  });
+  const sets = Array.isArray(allMixes) ? allMixes : [];
+  const totalPlays = sets.reduce((a, m) => a + (m.playCount || 0), 0);
+  const setW = Math.floor((SCREEN_W - 32 - 12) / 2);
+
   const initials = dj
     ? (dj.stageName || 'DJ')
         .split(' ')
@@ -187,7 +199,7 @@ export default function DJDetailScreen() {
                   </LinearGradient>
                 )}
               </View>
-              <Text style={styles.heroName}>{dj.stageName || 'DJ'}</Text>
+              <Text style={styles.heroName}>{plainText(dj.stageName || 'DJ')}</Text>
               {dj.location && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="location-outline" size={14} color={Colors.textSecondary} /><Text style={styles.heroLocation}>{dj.location}</Text></View>
               )}
@@ -212,7 +224,7 @@ export default function DJDetailScreen() {
           {dj.bio ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>About</Text>
-              <Text style={styles.bio}>{dj.bio}</Text>
+              <Text style={styles.bio}>{plainText(dj.bio)}</Text>
             </View>
           ) : null}
 
@@ -227,6 +239,30 @@ export default function DJDetailScreen() {
               </View>
             </View>
           )}
+
+          {sets.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Sets</Text>
+              <Text style={styles.setsMeta}>{sets.length} {sets.length === 1 ? 'set' : 'sets'} · {totalPlays.toLocaleString()} plays</Text>
+              <View style={styles.setsGrid}>
+                {sets.slice(0, 6).map((m) => {
+                  const th = m.thumbnailUrl ? (m.thumbnailUrl.startsWith('http') ? m.thumbnailUrl : `${BASE_URL}${m.thumbnailUrl}`) : null;
+                  const icon = m.mediaType === 'tiktok' ? 'logo-tiktok' : m.mediaType === 'video' ? 'videocam' : 'musical-notes';
+                  return (
+                    <TouchableOpacity key={m.id} style={{ width: setW }} activeOpacity={0.85}
+                      onPress={() => router.push(`/mix/${m.id}` as never)} accessibilityLabel={`Open ${plainText(m.title)}`}>
+                      <View style={[styles.setArt, { width: setW, height: setW }]}>
+                        {th ? <Image source={{ uri: th }} style={{ width: setW, height: setW }} /> : <Ionicons name={icon} size={40} color={Colors.primaryLight} />}
+                        {m.pinned ? <View style={{ position: 'absolute', top: 8, left: 8 }}><StatusBadge kind="pinned" /></View> : null}
+                      </View>
+                      <Text style={styles.setTitle} numberOfLines={1}>{plainText(m.title)}</Text>
+                      <Text style={styles.setSub} numberOfLines={1}>{m.genre ? plainText(m.genre) : 'Mix'} · {(m.playCount || 0).toLocaleString()} plays</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
 
           {/* Mix Store */}
           <View style={styles.section}>
@@ -346,6 +382,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  setsMeta: { color: Colors.textSecondary, fontSize: 14, marginBottom: 12 },
+  setsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  setArt: { backgroundColor: Colors.primaryMuted, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  setTitle: { color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginTop: 8 },
+  setSub: { color: Colors.textSecondary, fontSize: 12, marginTop: 2 },
   backIcon: { color: '#fff', fontSize: 28, fontWeight: '300', marginTop: -2 },
   heroContent: {
     padding: 24,
@@ -363,7 +404,7 @@ const styles = StyleSheet.create({
   },
   heroAvatarGradient: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   heroAvatarText: { fontSize: 30, fontWeight: '800', color: '#fff' },
-  heroName: { fontSize: 28, fontWeight: '800', color: '#fff' },
+  heroName: { fontSize: 24, fontWeight: '800', color: '#fff' },
   heroLocation: { fontSize: 14, color: Colors.textSecondary },
 
   // Stats
@@ -396,14 +437,14 @@ const styles = StyleSheet.create({
     borderColor: Colors.cardBorder,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 12,
   },
-  bio: { fontSize: 15, color: Colors.textSecondary, lineHeight: 22 },
+  bio: { fontSize: 16, color: Colors.textSecondary, lineHeight: 22 },
   genreRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genreTag: {
     backgroundColor: `${Colors.primary}30`,
@@ -411,7 +452,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
   },
-  genreText: { color: Colors.primaryLight, fontWeight: '600', fontSize: 13 },
+  genreText: { color: Colors.primaryLight, fontWeight: '600', fontSize: 14 },
 
   // Portfolio
   portfolioCard: {
@@ -429,7 +470,7 @@ const styles = StyleSheet.create({
   },
   portfolioInfo: { flex: 1 },
   portfolioTitle: { fontSize: 15, fontWeight: '600', color: Colors.textPrimary },
-  portfolioSub: { fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
+  portfolioSub: { fontSize: 14, color: Colors.textSecondary, marginTop: 2 },
   portfolioChevron: { fontSize: 20, color: Colors.textMuted },
 
   // Media grid (video/photo portfolio)
