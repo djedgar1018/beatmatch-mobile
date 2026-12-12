@@ -19,15 +19,7 @@
         "UIBackgroundModes": [
           "audio"
         ]
-      },
-      "entitlements": {
-        "com.apple.developer.associated-domains": [
-          "applinks:beat-match-production.up.railway.app"
-        ]
-      },
-      "associatedDomains": [
-        "applinks:beat-match-production.up.railway.app"
-      ]
+      }
     },
     "android": {
       "adaptiveIcon": {
