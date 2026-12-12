@@ -15,13 +15,19 @@
         "NSMicrophoneUsageDescription": "Mix-Match may access your microphone for voice messages",
         "NSCameraUsageDescription": "Mix-Match uses your camera so you can take a profile picture.",
         "NSPhotoLibraryUsageDescription": "Mix-Match uses your photos so you can choose a profile picture.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ]
       },
       "entitlements": {
         "com.apple.developer.associated-domains": [
           "applinks:beat-match-production.up.railway.app"
         ]
-      }
+      },
+      "associatedDomains": [
+        "applinks:beat-match-production.up.railway.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -48,7 +54,13 @@
           "color": "#7c3aed"
         }
       ],
-      "expo-video",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
       [
         "expo-image-picker",
         {

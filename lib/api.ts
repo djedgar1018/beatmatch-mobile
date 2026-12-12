@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { plainText } from './text';
 import { normalizeBookingsResponse, type BookingsResponse } from './bookings-contract';
 
-export const BASE_URL = 'https://beat-match-production.up.railway.app';
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://beat-match-production.up.railway.app';
 
 // ---------------------------------------------------------------------------
 // Core fetch wrapper

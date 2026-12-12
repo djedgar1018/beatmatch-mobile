@@ -8,6 +8,7 @@ import { View, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
 import { Colors } from '../constants/colors';
+import { PlayerProvider } from '../lib/player';
 import {
   registerForPushNotifications,
   getNavigationTargetForNotification,
@@ -127,6 +128,7 @@ export default function RootLayout() {
           <StatusBar style="light" />
           <NotificationListener />
           <AuthGate>
+            <PlayerProvider>
             <Stack
               screenOptions={{
                 headerStyle: { backgroundColor: Colors.surface },
@@ -173,6 +175,7 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
+            </PlayerProvider>
           </AuthGate>
         </SafeAreaProvider>
       </QueryClientProvider>
