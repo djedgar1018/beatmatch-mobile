@@ -185,7 +185,7 @@ export default function FeedScreen() {
       setItems((prev) => (reset ? res.items : [...prev, ...res.items]));
       setCursor(res.nextCursor);
     } catch (e: any) {
-      if (reset) setError(e?.message === 'Unauthorized' ? 'Sign in to see the feed.' : (e?.message || 'Could not load the feed.'));
+      if (reset) setError(e?.message === 'Unauthorized' ? 'Sign in to see the feed.' : ('Could not load the feed. Pull down or tap Try again.'));
     } finally { fetching.current = false; setLoading(false); }
   }, [filter]);
 
