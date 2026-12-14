@@ -10,6 +10,9 @@ import { apiFetch, BASE_URL } from '../lib/api';
 import { plainText } from '../lib/text';
 import { fmtTime, usePlayer, type FeedItem, type TrackMark } from '../lib/player';
 import { peakAt, useMixPeaks } from '../lib/peaks';
+import { useMixVisuals, saveMixVisuals } from '../lib/visuals';
+import { useQueryClient } from '@tanstack/react-query';
+import { ConcertFootage } from './ConcertFootage';
 import { MixWaveform } from './MixWaveform';
 import { LiveMeter } from './LiveMeter';
 import { StatusBadge, statusKind } from './StatusBadge';
@@ -141,6 +144,8 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
               </>
             </>
 
+            {mix.mediaType === 'audio' ? <FootageSection mixId={mix.id} /> : null}
+
             {err ? <Text style={styles.err}>{err}</Text> : null}
             <TouchableOpacity style={[styles.save, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save changes</Text>}
@@ -149,6 +154,56 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
+  );
+}
+
+/** Owner sets the artist and YouTube links whose muted concert clips play behind the mix. Saves on its own button. */
+function FootageSection({ mixId }: { mixId: string }) {
+  const qc = useQueryClient();
+  const v = useMixVisuals(mixId);
+  const [artist, setArtist] = useState('');
+  const [links, setLinks] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    if (v && !filled) {
+      setArtist(v.artist || '');
+      setLinks(v.videoIds.map((id) => `https://youtu.be/${id}`).join('\n'));
+      setFilled(true);
+    }
+  }, [v, filled]);
+  const submit = async () => {
+    setMsg(null);
+    const list = links.split(/\s+/).map((x) => x.trim()).filter(Boolean);
+    if (artist.trim().length > 80) { setMsg({ ok: false, text: 'Artist name must be 80 characters or fewer.' }); return; }
+    if (list.length > 12) { setMsg({ ok: false, text: 'Use 12 links or fewer.' }); return; }
+    setBusy(true);
+    try {
+      const saved = await saveMixVisuals(mixId, { artist: artist.trim(), links: list });
+      qc.setQueryData(['mix-visuals', mixId], saved);
+      qc.invalidateQueries({ queryKey: ['mix-visuals', mixId] });
+      setMsg({ ok: true, text: saved.videoIds.length ? `Saved. ${saved.videoIds.length} clip${saved.videoIds.length === 1 ? '' : 's'} will play.` : 'Saved. Clips are picked from the artist name.' });
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message === 'Unauthorized' ? 'Your session expired. Please sign in again.' : (e?.message || 'Could not save. Please try again.') });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View testID="footage-section">
+      <Text style={styles.label}>Concert footage</Text>
+      <Text style={styles.help}>Muted concert clips play behind your mix. Paste links, or just set the artist.</Text>
+      <TextInput style={[styles.input, { marginTop: 12 }]} value={artist} onChangeText={setArtist} placeholder="Artist" placeholderTextColor={C.placeholder}
+        maxLength={80} autoCapitalize="words" accessibilityLabel="Artist name" testID="footage-artist" />
+      <TextInput style={[styles.input, { marginTop: 8, minHeight: 96, paddingTop: 12, textAlignVertical: 'top' }]} value={links} onChangeText={setLinks}
+        placeholder="YouTube links (one per line)" placeholderTextColor={C.placeholder} multiline autoCapitalize="none" autoCorrect={false}
+        keyboardType="url" accessibilityLabel="YouTube links, one per line" testID="footage-links" />
+      {msg ? <Text style={[styles.footMsg, { color: msg.ok ? C.success : C.error }]} accessibilityLiveRegion="polite">{msg.text}</Text> : null}
+      <TouchableOpacity style={[styles.footBtn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy} accessibilityRole="button" accessibilityLabel="Save concert footage" testID="footage-save">
+        {busy ? <ActivityIndicator color={C.primaryLight} /> : <Text style={styles.actionText}>Save footage</Text>}
+      </TouchableOpacity>
+    </View>
   );
 }
 
@@ -192,6 +247,7 @@ function OwnerListen({ mix, p }: { mix: FeedItem; p: ReturnType<typeof usePlayer
       </TouchableOpacity>
       {peaks && isCur ? <LiveMeter level={peakAt(peaks, p.position, p.duration)} active={p.playing} /> : null}
     </View>
+    <ConcertFootage mixId={mix.id} playing={isCur && p.playing} height={200} />
     {peaks ? (
       <MixWaveform data={peaks} position={isCur ? p.position : 0} duration={isCur ? p.duration : peaks.duration}
         onSeek={(s) => { if (isCur) p.seek(s); }} interactive={isCur} height={48} testID="owner-wave" />
@@ -223,6 +279,8 @@ const styles = StyleSheet.create({
   input: { backgroundColor: C.inputBg, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 10, color: C.textPrimary, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
   rm: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 8 },
+  footMsg: { fontSize: 14, marginTop: 8 },
+  footBtn: { marginTop: 12, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
   err: { color: C.error, fontSize: 14, marginTop: 16 },
   save: { marginTop: 24, backgroundColor: C.primary, borderRadius: 12, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   saveText: { color: '#fff', fontSize: 16, fontWeight: '600' },

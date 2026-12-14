@@ -6,6 +6,7 @@ import { Colors } from '../../constants/colors';
 import { apiFetch } from '../../lib/api';
 import { plainText } from '../../lib/text';
 import { usePlayer, type FeedItem } from '../../lib/player';
+import { ConcertFootage } from '../../components/ConcertFootage';
 
 /** Deep link target: mix-match://mix/<id> and https://.../m/<id>. */
 export default function MixDeepLink() {
@@ -30,6 +31,9 @@ export default function MixDeepLink() {
         </>
       ) : !item ? <ActivityIndicator color={Colors.primaryLight} size="large" /> : (
         <>
+          {item.mediaType === 'audio'
+            ? <View style={{ alignSelf: 'stretch' }}><ConcertFootage mixId={item.id} playing={p.playing && p.current?.id === item.id} height={200} /></View>
+            : null}
           <Ionicons name="musical-notes" size={64} color={Colors.primaryLight} />
           <Text style={styles.h}>{plainText(item.title)}</Text>
           <Text style={styles.t}>{item.dj?.name}</Text>
