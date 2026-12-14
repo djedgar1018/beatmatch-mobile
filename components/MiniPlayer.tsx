@@ -4,14 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
 import { plainText } from '../lib/text';
 import { absUrl, usePlayer } from '../lib/player';
+import { peakAt, useMixPeaks } from '../lib/peaks';
+import { MixWaveform } from './MixWaveform';
+import { LiveMeter } from './LiveMeter';
 
 /** Persistent mini-player; audio keeps playing while browsing and with the screen locked. */
 export function MiniPlayer({ bottom }: { bottom: number }) {
   const p = usePlayer();
   const m = p.current;
+  const peaks = useMixPeaks(m?.id, { full: !!m?.fullLength, enabled: m?.mediaType === 'audio' });
   if (!m) return null;
   const thumb = absUrl(m.thumbnailUrl);
-  const pct = p.duration > 0 ? Math.min(1, p.position / p.duration) : 0;
   return (
     <View style={[styles.wrap, { bottom }]}>
       <View style={styles.row}>
@@ -22,6 +25,7 @@ export function MiniPlayer({ bottom }: { bottom: number }) {
           <Text style={styles.title} numberOfLines={1}>{plainText(m.title)}</Text>
           <Text style={styles.sub} numberOfLines={1}>{m.dj?.name || 'Mix Match'}</Text>
         </View>
+        {peaks ? <LiveMeter level={peakAt(peaks, p.position, p.duration)} active={p.playing} /> : null}
         <TouchableOpacity style={styles.btn} onPress={() => p.seek(Math.max(0, p.position - 15))} accessibilityLabel="Back 15 seconds">
           <Ionicons name="play-back" size={20} color={Colors.textPrimary} />
         </TouchableOpacity>
@@ -32,7 +36,9 @@ export function MiniPlayer({ bottom }: { bottom: number }) {
           <Ionicons name="close" size={20} color={Colors.textSecondary} />
         </TouchableOpacity>
       </View>
-      <View style={styles.track}><View style={[styles.fill, { width: `${pct * 100}%` }]} /></View>
+      <View style={styles.wave}>
+        <MixWaveform data={peaks} position={p.position} duration={p.duration} onSeek={p.seek} height={24} testID="mini-wave" />
+      </View>
     </View>
   );
 }
@@ -44,6 +50,5 @@ const styles = StyleSheet.create({
   title: { color: Colors.textPrimary, fontSize: 14, fontWeight: '600' },
   sub: { color: Colors.textSecondary, fontSize: 12 },
   btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 2, backgroundColor: Colors.border },
-  fill: { height: 2, backgroundColor: Colors.primaryLight },
+  wave: { paddingHorizontal: 12, paddingBottom: 6 },
 });

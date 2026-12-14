@@ -9,6 +9,9 @@ import { Colors as C } from '../constants/colors';
 import { apiFetch, BASE_URL } from '../lib/api';
 import { plainText } from '../lib/text';
 import { fmtTime, usePlayer, type FeedItem, type TrackMark } from '../lib/player';
+import { peakAt, useMixPeaks } from '../lib/peaks';
+import { MixWaveform } from './MixWaveform';
+import { LiveMeter } from './LiveMeter';
 import { StatusBadge, statusKind } from './StatusBadge';
 
 type Row = { time: string; title: string };
@@ -163,10 +166,14 @@ function Stat({ icon, n, label }: { icon: keyof typeof Ionicons.glyphMap; n: num
 function OwnerListen({ mix, p }: { mix: FeedItem; p: ReturnType<typeof usePlayer> }) {
   const isCur = p.current?.id === mix.id;
   const loading = isCur && !p.playing && p.duration === 0 && p.position === 0;
+  // Owner listens to the whole file once the player has swapped to /full; before that show the preview-length shape.
+  const full = isCur ? !!p.current?.fullLength : true;
+  const peaks = useMixPeaks(mix.id, { full, enabled: mix.mediaType === 'audio' });
   const tap = () => (isCur ? p.toggle() : p.load(mix));
   const jump = (d: number) => { if (isCur) p.seek(Math.min(Math.max(0, p.position + d), p.duration || p.position + d)); };
   return (
-    <View style={styles.listen} testID="owner-listen">
+    <View style={styles.listenCard} testID="owner-listen">
+    <View style={styles.listen}>
       <TouchableOpacity onPress={tap} style={styles.listenPlay} accessibilityRole="button"
         accessibilityLabel={isCur && p.playing ? 'Pause your mix' : 'Play your full mix'} testID="owner-play">
         <Ionicons name={isCur && p.playing ? 'pause' : 'play'} size={22} color="#fff" />
@@ -183,12 +190,19 @@ function OwnerListen({ mix, p }: { mix: FeedItem; p: ReturnType<typeof usePlayer
       <TouchableOpacity onPress={() => jump(30)} disabled={!isCur} hitSlop={8} accessibilityLabel="Forward 30 seconds" style={{ opacity: isCur ? 1 : 0.35 }}>
         <Ionicons name="play-forward" size={20} color={C.primaryLight} />
       </TouchableOpacity>
+      {peaks && isCur ? <LiveMeter level={peakAt(peaks, p.position, p.duration)} active={p.playing} /> : null}
+    </View>
+    {peaks ? (
+      <MixWaveform data={peaks} position={isCur ? p.position : 0} duration={isCur ? p.duration : peaks.duration}
+        onSeek={(s) => { if (isCur) p.seek(s); }} interactive={isCur} height={48} testID="owner-wave" />
+    ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  listen: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, marginBottom: 16 },
+  listenCard: { padding: 14, gap: 10, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, marginBottom: 16 },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   listenPlay: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: C.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, gap: 12 },
