@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors as C } from '../constants/colors';
 import { apiFetch, BASE_URL } from '../lib/api';
 import { plainText } from '../lib/text';
-import { fmtTime, type FeedItem, type TrackMark } from '../lib/player';
+import { fmtTime, usePlayer, type FeedItem, type TrackMark } from '../lib/player';
 import { StatusBadge, statusKind } from './StatusBadge';
 
 type Row = { time: string; title: string };
@@ -33,6 +33,9 @@ interface Props {
 
 /** Per-mix management sheet: pin to profile, edit tracklist, copy share link, preview. */
 export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props) {
+  const p = usePlayer();
+  // My Mixes has no mini player, so closing the sheet stops this mix instead of leaving it playing with no controls.
+  const close = () => { if (mix && p.current?.id === mix.id) p.stop(); onClose(); };
   const [pinned, setPinned] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -62,7 +65,7 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
     try {
       await apiFetch(`/api/mixes/${mix.id}`, { method: 'PATCH', body: JSON.stringify({ pinned, tracklist: tl }) });
       onSaved();
-      onClose();
+      close();
     } catch (e: any) {
       setErr(e?.message === 'Unauthorized' ? 'Your session expired. Please sign in again.' : (e?.message || 'Could not save. Please try again.'));
     } finally {
@@ -71,7 +74,7 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
   };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.header}>
@@ -79,7 +82,7 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
               <Text style={styles.h1} numberOfLines={1}>{plainText(mix.title)}</Text>
               <View style={{ marginTop: 4 }}><StatusBadge kind={statusKind(mix.processingStatus)} /></View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.close} accessibilityLabel="Close">
+            <TouchableOpacity onPress={close} style={styles.close} accessibilityLabel="Close">
               <Ionicons name="close" size={24} color={C.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -89,6 +92,8 @@ export function MixManage({ mix, pinnedCount, onClose, onSaved, onWatch }: Props
               <Stat icon="heart" n={mix.likeCount || 0} label="Likes" />
               <Stat icon="repeat" n={mix.repostCount || 0} label="Reposts" />
             </View>
+
+            {mix.mediaType === 'audio' ? <OwnerListen mix={mix} p={p} /> : null}
 
             <View style={styles.actions}>
               {mix.mediaType !== 'audio' ? (
@@ -154,7 +159,37 @@ function Stat({ icon, n, label }: { icon: keyof typeof Ionicons.glyphMap; n: num
   );
 }
 
+/** Owner playback inside the sheet: the whole mix, not the 50s preview (player fetches /full for the owner). */
+function OwnerListen({ mix, p }: { mix: FeedItem; p: ReturnType<typeof usePlayer> }) {
+  const isCur = p.current?.id === mix.id;
+  const loading = isCur && !p.playing && p.duration === 0 && p.position === 0;
+  const tap = () => (isCur ? p.toggle() : p.load(mix));
+  const jump = (d: number) => { if (isCur) p.seek(Math.min(Math.max(0, p.position + d), p.duration || p.position + d)); };
+  return (
+    <View style={styles.listen} testID="owner-listen">
+      <TouchableOpacity onPress={tap} style={styles.listenPlay} accessibilityRole="button"
+        accessibilityLabel={isCur && p.playing ? 'Pause your mix' : 'Play your full mix'} testID="owner-play">
+        <Ionicons name={isCur && p.playing ? 'pause' : 'play'} size={22} color="#fff" />
+      </TouchableOpacity>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowTitle}>{isCur && p.playing ? 'Playing your full mix' : 'Listen to your full mix'}</Text>
+        <Text style={styles.help}>
+          {isCur && p.duration > 0 ? `${fmtTime(p.position)} / ${fmtTime(p.duration)}` : loading ? 'Loading...' : 'Fans hear a 50-second preview until they buy.'}
+        </Text>
+      </View>
+      <TouchableOpacity onPress={() => jump(-15)} disabled={!isCur} hitSlop={8} accessibilityLabel="Back 15 seconds" style={{ opacity: isCur ? 1 : 0.35 }}>
+        <Ionicons name="play-back" size={20} color={C.primaryLight} />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => jump(30)} disabled={!isCur} hitSlop={8} accessibilityLabel="Forward 30 seconds" style={{ opacity: isCur ? 1 : 0.35 }}>
+        <Ionicons name="play-forward" size={20} color={C.primaryLight} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, marginBottom: 16 },
+  listenPlay: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: C.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, gap: 12 },
   h1: { color: C.textPrimary, fontSize: 24, fontWeight: '700' },

@@ -1,15 +1,82 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { Colors } from '../../constants/colors';
-import { useProfile } from '../../lib/api';
+import { useProfile, useUpdateProfile } from '../../lib/api';
 import { signOutRevenueCatIdentity } from '../../lib/iap';
 import { Avatar } from '../../components/Avatar';
 import { chooseAvatar, removeAvatar, showAvatarMenu, type AvatarSource } from '../../lib/avatar';
 import { Ionicons } from '@expo/vector-icons';
+
+const BIO_MAX = 500;
+
+/** Bio (DJ) or description (venue), editable in place. */
+function BioEditor({ isDJ, value }: { isDJ: boolean; value?: string | null }) {
+  const update = useUpdateProfile();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? '');
+  const label = isDJ ? 'Bio' : 'About the venue';
+  const placeholder = isDJ
+    ? 'Your sound, residencies, the crowds you play for...'
+    : 'Your room, capacity, the nights you run...';
+
+  function start() { setDraft(value ?? ''); setEditing(true); }
+  async function save() {
+    const text = draft.trim();
+    try {
+      await update.mutateAsync((isDJ ? { bio: text } : { description: text }) as any);
+      setEditing(false);
+    } catch (e: any) {
+      Alert.alert('Bio not saved', e?.message ?? 'Try again.');
+    }
+  }
+
+  if (!editing) return (
+    <View style={s.bioWrap}>
+      <View style={s.bioHead}>
+        <Text style={s.infoLabel}>{label}</Text>
+        <TouchableOpacity onPress={start} hitSlop={12} accessibilityRole="button" accessibilityLabel={value ? `Edit ${label}` : `Add ${label}`} testID="bio-edit">
+          <Text style={s.bioAction}>{value ? 'Edit' : 'Add'}</Text>
+        </TouchableOpacity>
+      </View>
+      {value
+        ? <Text style={s.bioText}>{value}</Text>
+        : <TouchableOpacity onPress={start}><Text style={s.bioEmpty}>{isDJ ? 'Add a bio so venues know your sound.' : 'Add a description so DJs know your room.'}</Text></TouchableOpacity>}
+    </View>
+  );
+
+  return (
+    <View style={s.bioWrap}>
+      <Text style={s.infoLabel}>{label}</Text>
+      <TextInput
+        style={s.bioInput}
+        value={draft}
+        onChangeText={(t) => setDraft(t.slice(0, BIO_MAX))}
+        placeholder={placeholder}
+        placeholderTextColor={Colors.textMuted}
+        multiline
+        autoFocus
+        maxLength={BIO_MAX}
+        textAlignVertical="top"
+        testID="bio-input"
+      />
+      <View style={s.bioFoot}>
+        <Text style={s.bioCount}>{draft.length}/{BIO_MAX}</Text>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <TouchableOpacity style={s.bioCancel} onPress={() => setEditing(false)} disabled={update.isPending} testID="bio-cancel">
+            <Text style={s.bioCancelText}>Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[s.bioSave, update.isPending && { opacity: 0.6 }]} onPress={save} disabled={update.isPending} testID="bio-save">
+            {update.isPending ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.bioSaveText}>Save</Text>}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 function InfoRow({ label, value }: { label: string; value?: string | number }) {
   if (!value) return null;
@@ -122,7 +189,8 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['bottom']}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         {/* Hero */}
         <View style={s.hero}>
           <TouchableOpacity activeOpacity={0.8} onPress={() => editPhoto(!!profile.profileImageUrl)} disabled={uploading} style={s.avatarBtn} accessibilityLabel="Change profile photo">
@@ -151,12 +219,7 @@ export default function ProfileScreen() {
             <InfoRow label="Location" value={profile.location} />
             <InfoRow label="Hourly Rate" value={profile.hourlyRate ? `$${profile.hourlyRate}/hr` : undefined} />
             <InfoRow label="Experience" value={profile.yearsExperience ? `${profile.yearsExperience} years` : undefined} />
-            {profile.bio && (
-              <View style={s.bioWrap}>
-                <Text style={s.infoLabel}>Bio</Text>
-                <Text style={s.bioText}>{profile.bio}</Text>
-              </View>
-            )}
+            <BioEditor isDJ={isDJ} value={isDJ ? profile.bio : ((profile as any).description ?? profile.bio)} />
           </View>
         </View>
 
@@ -179,6 +242,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -208,6 +272,16 @@ const s = StyleSheet.create({
   infoValue: { fontSize: 14, color: Colors.text, fontWeight: '600', flex: 1, textAlign: 'right', marginLeft: 16 },
   bioWrap: { padding: 16 },
   bioText: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20, marginTop: 6 },
+  bioHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bioAction: { color: Colors.primaryLight, fontWeight: '700', fontSize: 14 },
+  bioEmpty: { fontSize: 14, color: Colors.textMuted, lineHeight: 20, marginTop: 6, fontStyle: 'italic' },
+  bioInput: { minHeight: 110, marginTop: 8, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Colors.primaryLight + '66', backgroundColor: Colors.background, color: Colors.text, fontSize: 15, lineHeight: 21 },
+  bioFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  bioCount: { fontSize: 12, color: Colors.textMuted },
+  bioCancel: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: Colors.border },
+  bioCancelText: { color: Colors.textSecondary, fontWeight: '600', fontSize: 14 },
+  bioSave: { minWidth: 76, alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: Colors.primary },
+  bioSaveText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   genreWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genreBadge: { borderWidth: 1, borderColor: Colors.primaryLight + '55', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: Colors.primaryMuted },
   genreText: { fontSize: 13, color: Colors.primaryLight, fontWeight: '500' },

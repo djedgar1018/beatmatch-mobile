@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useVideoPlayer, type VideoPlayer } from 'expo-video';
 import { BASE_URL, apiFetch } from './api';
+import { getStoredAuthUser } from './auth';
 
 export interface TrackMark { t: number; title: string }
 
@@ -24,6 +25,9 @@ export interface FeedItem {
   likedByMe?: boolean;
   repostedByMe?: boolean;
   dj?: { id: string; name: string; imageUrl?: string | null };
+  djId?: string;
+  /** Set by the player when the owner is hearing the whole mix instead of the 50s preview. */
+  fullLength?: boolean;
 }
 
 export const absUrl = (u?: string | null) => (!u ? undefined : u.startsWith('http') ? u : `${BASE_URL}${u}`);
@@ -74,17 +78,35 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     return () => subs.forEach((s) => s.remove());
   }, [player]);
 
+  const loadSeq = useRef(0);
+  const pendingSeek = useRef<number | null>(null);
+
   const load = useCallback(async (m: FeedItem, opts?: { autoplay?: boolean }) => {
-    const url = streamFor(m);
+    const seq = ++loadSeq.current;
+    pendingSeek.current = null;
+    let url = streamFor(m);
     setCurrent(m);
     setPosition(0);
     setDuration(0);
+    // Your own audio mix plays end to end; everyone else's stays a 50s preview.
+    const ownerId = m.dj?.id ?? m.djId;
+    if (m.mediaType === 'audio' && ownerId) {
+      const me = await getStoredAuthUser().catch(() => null);
+      if (me?.id && me.id === ownerId) {
+        try {
+          const full = await apiFetch<{ url: string }>(`/api/mixes/${m.id}/full`);
+          if (full?.url) { url = full.url; if (seq === loadSeq.current) setCurrent({ ...m, fullLength: true }); }
+        } catch (_) { /* fall back to the preview */ }
+      }
+      if (seq !== loadSeq.current) return; // a newer tap won
+    }
     if (!url) { player.pause(); return; }
     try {
       player.replace({
         uri: url,
         metadata: { title: m.title, artist: m.dj?.name, artwork: absUrl(m.thumbnailUrl) },
       });
+      if (pendingSeek.current != null) { player.currentTime = pendingSeek.current; pendingSeek.current = null; }
       if (opts?.autoplay !== false) player.play();
     } catch (_) { /* source failed; UI shows the idle state */ }
     if (counted.current !== m.id) {
@@ -95,7 +117,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const toggle = useCallback(() => { if (player.playing) player.pause(); else player.play(); }, [player]);
   const pause = useCallback(() => player.pause(), [player]);
-  const seek = useCallback((s: number) => { player.currentTime = Math.max(0, s); setPosition(Math.max(0, s)); }, [player]);
+  const seek = useCallback((s: number) => {
+    const t = Math.max(0, s);
+    pendingSeek.current = t; // applied after an in-flight load swaps the source
+    player.currentTime = t;
+    setPosition(t);
+  }, [player]);
   const stop = useCallback(() => { player.pause(); setCurrent(null); setPlaying(false); setPosition(0); }, [player]);
 
   const value = useMemo(() => ({ player, current, playing, position, duration, load, toggle, pause, seek, stop }),
