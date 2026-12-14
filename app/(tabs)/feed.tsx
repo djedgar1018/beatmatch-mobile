@@ -12,6 +12,7 @@ import { Colors } from '../../constants/colors';
 import { BASE_URL, apiFetch } from '../../lib/api';
 import { plainText } from '../../lib/text';
 import { absUrl, fmtTime, usePlayer, type FeedItem } from '../../lib/player';
+import { ConcertFootage } from '../../components/ConcertFootage';
 
 const C = Colors;
 type Filter = 'all' | 'video' | 'audio';
@@ -107,6 +108,7 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
             {!thumb || item.mediaType === 'audio' ? <Ionicons name={item.mediaType === 'audio' || audioOnly ? 'musical-notes' : 'videocam-outline'} size={64} color={C.primaryLight} /> : null}
           </View>
         )}
+        {item.mediaType === 'audio' && active ? <ConcertFootage mixId={item.id} playing={isCur && p.playing} fill /> : null}
       </View>
       <>
         <TouchableOpacity style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} activeOpacity={1} onPress={tap} accessibilityLabel={isCur && p.playing ? 'Pause' : 'Play'}>
