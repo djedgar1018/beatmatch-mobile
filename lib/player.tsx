@@ -45,6 +45,9 @@ interface PlayerCtx {
   playing: boolean;
   position: number;
   duration: number;
+  /** Set when the current source fails to load or play; cleared by load/retry. */
+  error: string | null;
+  retry: () => void;
   load: (m: FeedItem, opts?: { autoplay?: boolean }) => Promise<void>;
   toggle: () => void;
   pause: () => void;
@@ -66,14 +69,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const counted = useRef<string | null>(null);
+  const ended = useRef(false);
 
   useEffect(() => {
     const subs = [
-      player.addListener('playingChange', (e) => setPlaying(e.isPlaying)),
+      player.addListener('playingChange', (e) => { setPlaying(e.isPlaying); if (e.isPlaying) ended.current = false; }),
       player.addListener('timeUpdate', (e) => setPosition(e.currentTime)),
       player.addListener('sourceLoad', (e) => setDuration(e.duration || 0)),
-      player.addListener('statusChange', () => { if (player.duration) setDuration(player.duration); }),
+      player.addListener('playToEnd', () => { ended.current = true; }),
+      player.addListener('statusChange', (e) => {
+        if (player.duration) setDuration(player.duration);
+        if (e.status === 'error') setError(e.error?.message || 'This mix could not be played.');
+        else if (e.status === 'readyToPlay') setError(null);
+      }),
     ];
     return () => subs.forEach((s) => s.remove());
   }, [player]);
@@ -84,6 +94,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const load = useCallback(async (m: FeedItem, opts?: { autoplay?: boolean }) => {
     const seq = ++loadSeq.current;
     pendingSeek.current = null;
+    ended.current = false;
+    setError(null);
     let url = streamFor(m);
     setCurrent(m);
     setPosition(0);
@@ -100,7 +112,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
       if (seq !== loadSeq.current) return; // a newer tap won
     }
-    if (!url) { player.pause(); return; }
+    if (!url) { player.pause(); setError('This mix is not available right now.'); return; }
     try {
       player.replace({
         uri: url,
@@ -108,14 +120,24 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       });
       if (pendingSeek.current != null) { player.currentTime = pendingSeek.current; pendingSeek.current = null; }
       if (opts?.autoplay !== false) player.play();
-    } catch (_) { /* source failed; UI shows the idle state */ }
+    } catch (e: any) { setError(e?.message || 'This mix could not be played.'); }
     if (counted.current !== m.id) {
       counted.current = m.id;
       apiFetch(`/api/mixes/${m.id}/play`, { method: 'POST', authRequired: false, includeAuthToken: false }).catch(() => {});
     }
   }, [player]);
 
-  const toggle = useCallback(() => { if (player.playing) player.pause(); else player.play(); }, [player]);
+  const toggle = useCallback(() => {
+    if (player.playing) { player.pause(); return; }
+    // A finished clip stays parked at its end; rewind so tapping play replays it.
+    if (ended.current || (player.duration > 0 && player.currentTime >= player.duration - 0.25)) {
+      ended.current = false;
+      player.currentTime = 0;
+      setPosition(0);
+    }
+    player.play();
+  }, [player]);
+  const retry = useCallback(() => { if (current) load(current.fullLength ? { ...current, fullLength: undefined } : current); }, [current, load]);
   const pause = useCallback(() => player.pause(), [player]);
   const seek = useCallback((s: number) => {
     const t = Math.max(0, s);
@@ -123,10 +145,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     player.currentTime = t;
     setPosition(t);
   }, [player]);
-  const stop = useCallback(() => { player.pause(); setCurrent(null); setPlaying(false); setPosition(0); }, [player]);
+  const stop = useCallback(() => { player.pause(); setCurrent(null); setPlaying(false); setPosition(0); setError(null); }, [player]);
 
-  const value = useMemo(() => ({ player, current, playing, position, duration, load, toggle, pause, seek, stop }),
-    [player, current, playing, position, duration, load, toggle, pause, seek, stop]);
+  const value = useMemo(() => ({ player, current, playing, position, duration, error, retry, load, toggle, pause, seek, stop }),
+    [player, current, playing, position, duration, error, retry, load, toggle, pause, seek, stop]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

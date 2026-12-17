@@ -47,7 +47,7 @@ export function ConcertFootage({ mixId, playing, height = 200, fill = false }: {
         <View style={styles.dot} />
         <Text style={styles.chipT} numberOfLines={1}>{label}</Text>
       </View>
-      <Text style={[styles.attr, fill && { bottom: undefined, right: 16, top: fillTop + 4 }]} pointerEvents="none">YouTube</Text>
+      {fill ? null : <Text style={styles.attr} pointerEvents="none">YouTube</Text>}
     </View>
   );
 }

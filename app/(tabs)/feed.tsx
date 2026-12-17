@@ -73,9 +73,14 @@ function RailButton({ icon, label, active, onPress, a11y }: { icon: keyof typeof
 function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: number; active: boolean; onChange: (id: string, patch: Partial<FeedItem>) => void }) {
   const p = usePlayer();
   const [audioOnly, setAudioOnly] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [firstFrame, setFirstFrame] = useState(false);
   const isCur = p.current?.id === item.id;
-  const thumb = absUrl(item.thumbnailUrl);
+  const thumb = thumbFailed ? undefined : absUrl(item.thumbnailUrl);
   const showVideo = item.mediaType === 'video' && active && isCur && !audioOnly;
+  const playError = isCur ? p.error : null;
+  useEffect(() => { if (!showVideo) setFirstFrame(false); }, [showVideo]);
+  useEffect(() => { setThumbFailed(false); }, [item.thumbnailUrl]);
   const title = plainText(item.title);
 
   const act = async (kind: 'like' | 'repost') => {
@@ -100,14 +105,16 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
   return (
     <View style={[styles.card, { height }]}>
       <View style={StyleSheet.absoluteFill}>
-        {showVideo ? (
-          <VideoView player={p.player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} allowsVideoFrameAnalysis={false} />
-        ) : (
+        {/* Poster: a frame from the mix's own video. It stays up under the player until the first video frame renders. */}
+        {showVideo && firstFrame ? null : (
           <View style={[StyleSheet.absoluteFill, styles.art]}>
-            {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} resizeMode="cover" blurRadius={audioOnly ? 0 : 0} /> : null}
+            {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setThumbFailed(true)} accessibilityIgnoresInvertColors /> : null}
             {!thumb || item.mediaType === 'audio' ? <Ionicons name={item.mediaType === 'audio' || audioOnly ? 'musical-notes' : 'videocam-outline'} size={64} color={C.primaryLight} /> : null}
           </View>
         )}
+        {showVideo ? (
+          <VideoView player={p.player} style={[StyleSheet.absoluteFill, { opacity: firstFrame ? 1 : 0 }]} contentFit="contain" nativeControls={false} allowsVideoFrameAnalysis={false} onFirstFrameRender={() => setFirstFrame(true)} />
+        ) : null}
         {item.mediaType === 'audio' && active ? <ConcertFootage mixId={item.id} playing={isCur && p.playing} fill /> : null}
       </View>
       <>
@@ -116,6 +123,15 @@ function FeedCard({ item, height, active, onChange }: { item: FeedItem; height: 
         </TouchableOpacity>
       </>
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.75)']} style={styles.scrim} pointerEvents="none" />
+      {playError ? (
+        <View style={styles.errBanner} accessibilityRole="alert">
+          <Ionicons name="alert-circle" size={20} color="#fff" />
+          <Text style={styles.errText} numberOfLines={2}>Couldn't play this mix.</Text>
+          <TouchableOpacity style={styles.errBtn} onPress={p.retry} accessibilityRole="button" accessibilityLabel="Retry playback">
+            <Text style={styles.errBtnText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <View style={styles.railCol}>
         <TouchableOpacity style={styles.avatarBtn} onPress={() => item.dj && router.push(`/dj/${item.dj.id}`)} accessibilityLabel={`Open ${item.dj?.name || 'DJ'} profile`}>
@@ -264,6 +280,10 @@ const styles = StyleSheet.create({
   filterText: { color: '#ddd', fontSize: 14, fontWeight: '600' },
   card: { backgroundColor: '#000', overflow: 'hidden' },
   art: { backgroundColor: C.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  errBanner: { position: 'absolute', left: 16, right: 16, top: '28%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 4, minHeight: 52, borderRadius: 14, backgroundColor: C.primaryDark },
+  errText: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '600' },
+  errBtn: { minHeight: 44, minWidth: 64, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  errBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   centerPlay: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
   railCol: { position: 'absolute', right: 8, bottom: 180, alignItems: 'center', gap: 4 },
