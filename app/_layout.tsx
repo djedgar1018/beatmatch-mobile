@@ -192,6 +192,7 @@ function RootLayout() {
                   headerTintColor: Colors.textPrimary,
                 }}
               />
+              <Stack.Screen name="subscription" options={{ headerShown: false }} />
             </Stack>
             </PlayerProvider>
           </AuthGate>
