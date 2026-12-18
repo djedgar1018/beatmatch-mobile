@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ten18.mixnmatch",
-      "buildNumber": "60",
+      "buildNumber": "61",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Mix-Match may access your microphone for voice messages",
         "NSCameraUsageDescription": "Mix-Match uses your camera so you can take a profile picture.",
@@ -67,6 +67,14 @@
           "photosPermission": "Mix-Match uses your photos so you can choose a profile picture.",
           "cameraPermission": "Mix-Match uses your camera so you can take a profile picture.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "@sentry/react-native",
+        {
+          "url": "https://sentry.io/",
+          "organization": "aide-holdings",
+          "project": "mix-match"
         }
       ]
     ],

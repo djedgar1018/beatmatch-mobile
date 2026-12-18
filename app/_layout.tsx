@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import * as Sentry from '@sentry/react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +10,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
 import { Colors } from '../constants/colors';
 import { PlayerProvider } from '../lib/player';
+
+// Crash reporting: dormant until EXPO_PUBLIC_SENTRY_DSN is set at build time.
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
+Sentry.init({
+  dsn: SENTRY_DSN,
+  enabled: !!SENTRY_DSN && !__DEV__,
+  sendDefaultPii: false,
+  tracesSampleRate: 0.1,
+});
 import {
   registerForPushNotifications,
   getNavigationTargetForNotification,
@@ -102,7 +112,7 @@ import React from 'react';
 class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean; error: string}> {
   constructor(props: any) { super(props); this.state = { hasError: false, error: '' }; }
   static getDerivedStateFromError(err: any) { return { hasError: true, error: err?.message || 'Unknown error' }; }
-  componentDidCatch(err: any) { console.error('[ErrorBoundary]', err); }
+  componentDidCatch(err: any) { console.error('[ErrorBoundary]', err); Sentry.captureException(err); }
   render() {
     if (this.state.hasError) {
       return (
@@ -119,7 +129,7 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
   }
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ErrorBoundary>
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -192,4 +202,4 @@ export default function RootLayout() {
   );
 }
 
-
+export default Sentry.wrap(RootLayout);
